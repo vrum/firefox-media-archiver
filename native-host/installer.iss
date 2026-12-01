@@ -3,7 +3,7 @@
 
 [Setup]
 AppName=Media Archiver Native Host
-AppVersion=1.0.3
+AppVersion=1.0.4
 AppPublisher=Media Archiver
 DefaultDirName={localappdata}\dlv_host
 DisableProgramGroupPage=yes
