@@ -103,7 +103,7 @@ This makes `native-host/dlv_host.py` executable and writes `~/.mozilla/native-me
   - Click **Rescan** if media loaded dynamically after the page finished loading.
 - **Download Page / Queue Playlist (`yt-dlp`)**:
   - **Download Page (yt-dlp)** (and **`+ MP3`**) enqueues the current tab's URL via `yt-dlp`.
-  - When a YouTube `list=` parameter is detected, **Queue Playlist (yt-dlp)** (and **`+ MP3`**) appears to expand and queue each video in the playlist individually.
+  - When a YouTube `list=` parameter is detected, **Queue Playlist (yt-dlp)** (and **`+ MP3`**) appears to expand and queue each video in the playlist individually, saving files into a subfolder named after the playlist inside your `yt-dlp` output directory.
 - **Queue Tab**:
   - Monitor progress, speed, ETA, and live `yt-dlp` status lines.
   - Use **Pause/Resume**, **Retry Failed**, **Clear Done**, **Clear All**, **Cancel**, **Retry**, and **Remove**.

@@ -60,6 +60,11 @@ class TestDlvHost(unittest.TestCase):
         self.assertIn("--js-runtimes", deno_cmd)
         self.assertIn("deno:/custom/bin/deno", deno_cmd)
 
+        _, pl_dir = dlv_host.build_ytdlp_cmd(
+            "https://example.com/v", "/tmp/out", "best", playlist_subdir="../Cool: Playlist"
+        )
+        self.assertTrue(pl_dir.endswith(os.path.join("out", "Cool_ Playlist")))
+
     def test_parse_playlist_json(self):
         title, entries = dlv_host.parse_playlist_json(
             {

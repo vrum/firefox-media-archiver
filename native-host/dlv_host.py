@@ -106,6 +106,12 @@ def resolve_deno_executable(deno_path):
     return expanded
 
 
+def sanitize_subdir(name):
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", (name or "").strip())
+    cleaned = cleaned.strip("._ ")
+    return cleaned[:120]
+
+
 def build_ytdlp_cmd(
     url,
     output_dir,
@@ -114,9 +120,13 @@ def build_ytdlp_cmd(
     rate_limit="",
     extract_mp3=False,
     deno_path="",
+    playlist_subdir="",
 ):
     url = normalize_ytdlp_url(url)
     expanded_dir = os.path.expanduser(output_dir or "~/Downloads/dlv")
+    clean_subdir = sanitize_subdir(playlist_subdir)
+    if clean_subdir:
+        expanded_dir = os.path.join(expanded_dir, clean_subdir)
     cmd = [
         "yt-dlp",
         "--newline",
@@ -272,6 +282,7 @@ def run_download(
     rate_limit="",
     extract_mp3=False,
     deno_path="",
+    playlist_subdir="",
 ):
     global _active_proc, _active_id, _cancel_requested
 
@@ -284,6 +295,7 @@ def run_download(
             rate_limit=rate_limit,
             extract_mp3=extract_mp3,
             deno_path=deno_path,
+            playlist_subdir=playlist_subdir,
         )
         os.makedirs(expanded_dir, exist_ok=True)
     except Exception as exc:
@@ -585,6 +597,7 @@ def main():
                     msg.get("rateLimit", ""),
                     bool(msg.get("extractMp3", False)),
                     msg.get("denoPath", ""),
+                    msg.get("playlistSubdir", ""),
                 ),
                 daemon=True,
             )

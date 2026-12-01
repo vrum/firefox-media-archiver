@@ -339,6 +339,7 @@ async function processQueue() {
         id: next.id,
         url: next.url,
         outputDir: state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
+        playlistSubdir: next.playlistSubdir || "",
         format: state.settings.ytdlpFormat || DEFAULT_SETTINGS.ytdlpFormat,
         rateLimit: state.settings.ytdlpRateLimit || "",
         denoPath: state.settings.denoPath || "",
@@ -677,11 +678,13 @@ browser.runtime.onMessage.addListener((msg) => {
           reject(err);
         }
       }).then(async (res) => {
+        const playlistSubdir = res.title ? sanitizeFilename(res.title) : "";
         const entries = (res.entries || []).map((entry) => ({
           url: entry.url,
           pageUrl: msg.url,
           title: entry.title,
           filename: sanitizeFilename(entry.title),
+          playlistSubdir,
           kind: "video",
           isStream: true,
           extractMp3: Boolean(msg.extractMp3),

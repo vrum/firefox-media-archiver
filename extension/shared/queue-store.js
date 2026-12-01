@@ -53,6 +53,7 @@ export function enqueueItems(queue, candidates) {
       kind: raw.kind || "video",
       backend,
       extractMp3,
+      playlistSubdir: raw.playlistSubdir || "",
       status: "queued",
       progress: 0,
       speed: "",
