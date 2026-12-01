@@ -23,6 +23,7 @@ let state = {
 let nativeStatus = {
   connected: false,
   ytdlpVersion: null,
+  deno: false,
   ffmpeg: false,
   error: null,
 };
@@ -117,6 +118,7 @@ function ensureNativePort() {
       nativeStatus = {
         connected: false,
         ytdlpVersion: null,
+        deno: false,
         ffmpeg: false,
         error: errMsg,
       };
@@ -173,6 +175,7 @@ async function handleNativeMessage(msg) {
     nativeStatus = {
       connected: true,
       ytdlpVersion: msg.ytdlp_version || "unknown",
+      deno: Boolean(msg.deno),
       ffmpeg: Boolean(msg.ffmpeg),
       error: msg.ytdlp_error || null,
     };
@@ -345,6 +348,7 @@ async function processQueue() {
         rateLimit: state.settings.ytdlpRateLimit || "",
         denoPath: state.settings.denoPath || "",
         useBrowserCookies: Boolean(state.settings.useBrowserCookies),
+        useDownloadArchive: Boolean(state.settings.useDownloadArchive),
         extractMp3: Boolean(next.extractMp3),
         saveMetadata: state.settings.saveMetadataIndex !== false,
       });
@@ -836,10 +840,90 @@ browser.runtime.onMessage.addListener((msg) => {
       pingNativeHost();
       return Promise.resolve({ ok: true });
 
+    case "openDownloadFolder":
+      if (nativePort) {
+        try {
+          nativePort.postMessage({
+            type: "openFolder",
+            outputDir: state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
+          });
+          return Promise.resolve({ ok: true });
+        } catch {
+          // fall through to browser.downloads.showDefaultFolder
+        }
+      }
+      browser.downloads.showDefaultFolder();
+      return Promise.resolve({ ok: true });
+
     default:
       return undefined;
   }
 });
+
+// --- Context Menus ---
+
+function setupContextMenus() {
+  if (!browser.menus) return;
+  browser.menus.removeAll().then(() => {
+    browser.menus.create({
+      id: "dlv-open-sidebar",
+      title: "Open Media Archiver Sidebar",
+      contexts: ["page", "selection", "image", "video", "audio", "link"],
+    });
+    browser.menus.create({
+      id: "dlv-archive-item",
+      title: "Archive This Item",
+      contexts: ["image", "video", "audio", "link"],
+    });
+  }).catch(() => {});
+}
+
+if (browser.menus) {
+  browser.menus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId === "dlv-open-sidebar") {
+      browser.sidebarAction.open().catch(() => {});
+      return;
+    }
+    if (info.menuItemId !== "dlv-archive-item") return;
+
+    const pageUrl = tab?.url || "";
+    const pageTitle = tab?.title || "";
+    let item = null;
+
+    if ((info.mediaType === "image" || info.mediaType === "video" || info.mediaType === "audio") && isHttpUrl(info.srcUrl || "")) {
+      item = {
+        url: info.srcUrl,
+        pageUrl,
+        title: pageTitle || deriveFilename(info.srcUrl),
+        filename: deriveFilename(info.srcUrl, pageTitle),
+        kind: info.mediaType,
+        backend: "direct",
+      };
+    } else if (info.linkUrl && isHttpUrl(info.linkUrl)) {
+      const classified = classifyMedia(info.linkUrl);
+      const isDirectFile = Boolean(classified.kind && !classified.isStream);
+      item = {
+        url: info.linkUrl,
+        pageUrl,
+        title: info.linkText || pageTitle || deriveFilename(info.linkUrl),
+        filename: deriveFilename(info.linkUrl, info.linkText || pageTitle),
+        kind: classified.kind || "page",
+        isStream: !isDirectFile,
+        backend: isDirectFile ? "direct" : "yt-dlp",
+      };
+    }
+
+    if (!item) {
+      // Fallback for blob: MSE players or non-http URLs: open sidebar so user can inspect detected items.
+      browser.sidebarAction.open().catch(() => {});
+      return;
+    }
+
+    const res = enqueueItems(state.queue, [item]);
+    state.queue = res.queue;
+    saveState().then(() => processQueue());
+  });
+}
 
 // --- Startup Initialization ---
 
@@ -855,6 +939,7 @@ async function init() {
     await saveState();
   }
 
+  setupContextMenus();
   pingNativeHost();
   processQueue();
 }

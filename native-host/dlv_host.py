@@ -261,7 +261,9 @@ def build_ytdlp_cmd(
     extract_mp3=False,
     deno_path="",
     playlist_subdir="",
+    use_download_archive=False,
 ):
+    """Build the yt-dlp CLI argument list and return (cmd, expanded_output_dir)."""
     url = normalize_ytdlp_url(url)
     expanded_dir = os.path.expanduser(output_dir or "~/Downloads/media-archive")
     clean_subdir = sanitize_subdir(playlist_subdir)
@@ -277,6 +279,9 @@ def build_ytdlp_cmd(
         "-o",
         "%(uploader,channel&{:.40s} - |)s%(title,description|Video).90s [%(id)s].%(ext)s",
     ]
+
+    if use_download_archive:
+        cmd.extend(["--download-archive", os.path.join(expanded_dir, ".ytdlp-archive.txt")])
 
     resolved_deno = resolve_deno_executable(deno_path)
     if resolved_deno:
@@ -309,10 +314,12 @@ def build_ytdlp_cmd(
 
 
 def handle_ping():
-    """Report yt-dlp version, ffmpeg availability, and managed tools directory."""
+    """Report yt-dlp version, deno/ffmpeg availability, and managed tools directory."""
     ytdlp_path = resolve_ytdlp_executable()
     ytdlp_exists = os.path.isfile(ytdlp_path) or bool(shutil.which(ytdlp_path))
     ffmpeg_path = resolve_ffmpeg_executable()
+    env = build_subprocess_env()
+    deno_path = resolve_deno_executable("") or shutil.which("deno", path=env.get("PATH"))
     version = None
     err = None
 
@@ -337,6 +344,7 @@ def handle_ping():
         {
             "type": "pong",
             "ytdlp_version": version,
+            "deno": bool(deno_path),
             "ffmpeg": bool(ffmpeg_path),
             "ytdlp_error": err,
             "tools_dir": get_tools_dir(),
@@ -450,6 +458,7 @@ def run_download(
     playlist_subdir="",
     save_metadata=False,
     title="",
+    use_download_archive=False,
 ):
     global _active_proc, _active_id, _cancel_requested
 
@@ -463,6 +472,7 @@ def run_download(
             extract_mp3=extract_mp3,
             deno_path=deno_path,
             playlist_subdir=playlist_subdir,
+            use_download_archive=use_download_archive,
         )
         os.makedirs(expanded_dir, exist_ok=True)
     except Exception as exc:
@@ -806,7 +816,7 @@ def handle_install_tool(request_id, target):
             for p in installed_paths:
                 os.chmod(p, 0o755)
 
-        if target in ("yt-dlp", "ffmpeg"):
+        if target in ("yt-dlp", "ffmpeg", "deno"):
             handle_ping()
 
         send_message({
@@ -824,6 +834,21 @@ def handle_install_tool(request_id, target):
             "ok": False,
             "output": f"Failed to install {target}: {exc}",
         })
+
+
+def handle_open_folder(output_dir):
+    """Open the configured download directory in the OS file manager."""
+    expanded = os.path.expanduser(output_dir or "~/Downloads/media-archive")
+    try:
+        os.makedirs(expanded, exist_ok=True)
+        if sys.platform == "win32":
+            os.startfile(expanded)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", expanded], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["xdg-open", expanded], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as exc:
+        log_debug(f"open_folder failed: {exc}")
 
 
 def handle_cancel(item_id):
@@ -884,6 +909,7 @@ def main():
                     msg.get("playlistSubdir", ""),
                     bool(msg.get("saveMetadata", False)),
                     msg.get("title", ""),
+                    bool(msg.get("useDownloadArchive", False)),
                 ),
                 daemon=True,
             )
@@ -922,6 +948,8 @@ def main():
                 daemon=True,
             )
             t.start()
+        elif msg_type == "openFolder":
+            handle_open_folder(msg.get("outputDir", "~/Downloads/media-archive"))
         elif msg_type == "cancel":
             handle_cancel(msg.get("id"))
 

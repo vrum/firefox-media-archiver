@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   directSubfolder: "media-archive",
   autoResumeOnStartup: true,
   useBrowserCookies: false,
+  useDownloadArchive: false,
   saveMetadataIndex: true,
   minImageDimension: 100,
   minVideoBytes: 256 * 1024,

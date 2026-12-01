@@ -29,6 +29,7 @@
     "downloads",
     "nativeMessaging",
     "webRequest",
+    "menus",
     "<all_urls>"
   ],
   "background": {

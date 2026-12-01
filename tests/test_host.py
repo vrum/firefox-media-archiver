@@ -67,6 +67,13 @@ class TestDlvHost(unittest.TestCase):
         )
         self.assertTrue(pl_dir.endswith(os.path.join("out", "Cool_ Playlist")))
 
+        arch_cmd, _ = dlv_host.build_ytdlp_cmd(
+            "https://example.com/v", "/tmp/out", "best", use_download_archive=True
+        )
+        self.assertIn("--download-archive", arch_cmd)
+        idx = arch_cmd.index("--download-archive")
+        self.assertTrue(arch_cmd[idx + 1].endswith(os.path.join("out", ".ytdlp-archive.txt")))
+
     def test_parse_playlist_json(self):
         title, entries = dlv_host.parse_playlist_json(
             {
@@ -159,6 +166,8 @@ class TestDlvHost(unittest.TestCase):
         resp = json.loads(proc.stdout[4 : 4 + resp_len].decode("utf-8"))
         self.assertEqual(resp["type"], "pong")
         self.assertIn("tools_dir", resp)
+        self.assertIn("deno", resp)
+        self.assertIn("ffmpeg", resp)
         if shutil.which("yt-dlp"):
             self.assertIsNotNone(resp["ytdlp_version"])
         else:

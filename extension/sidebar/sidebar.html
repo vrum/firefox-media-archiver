@@ -93,6 +93,7 @@
       <button id="retryFailedBtn" class="btn btn-secondary btn-sm">Retry Failed</button>
       <button id="clearCompletedBtn" class="btn btn-secondary btn-sm">Clear Done</button>
       <button id="clearAllBtn" class="btn btn-danger btn-sm">Clear All</button>
+      <button id="openFolderBtn" class="btn btn-secondary btn-sm" title="Open download folder">Open Folder</button>
     </div>
     <div id="pauseReasonBanner" class="pause-banner" hidden></div>
     <div id="updatePromptBanner" class="update-banner" hidden>
@@ -174,6 +175,11 @@
       </label>
 
       <label class="checkbox-field">
+        <input id="useDownloadArchiveCheckbox" type="checkbox" />
+        <span>Skip already-archived videos (<code>--download-archive</code>)</span>
+      </label>
+
+      <label class="checkbox-field">
         <input id="saveMetadataCheckbox" type="checkbox" />
         <span>Save <code>metadata.jsonl</code> index in download folder</span>
       </label>
@@ -185,6 +191,11 @@
 
       <div class="help-box">
         <strong>Tools &amp; Updates</strong>
+        <div class="tool-status-row">
+          <span id="toolBadgeYtdlp" class="status-pill status-offline"><span class="dot"></span><span>yt-dlp: checking...</span></span>
+          <span id="toolBadgeDeno" class="status-pill status-offline"><span class="dot"></span><span>Deno: checking...</span></span>
+          <span id="toolBadgeFfmpeg" class="status-pill status-offline"><span class="dot"></span><span>FFmpeg: checking...</span></span>
+        </div>
         <p>Download standalone <code>yt-dlp</code>, <code>deno</code>, and <code>ffmpeg</code> into DLV's local bin folder, or update existing installations:</p>
         <div class="tool-update-actions">
           <button type="button" id="installYtdlpBtn" class="btn btn-primary btn-sm">Download yt-dlp</button>

@@ -44,10 +44,10 @@ Linux and macOS already include Python 3 on most systems, so you don't need an `
 
 ## Using Media Archiver
 
-- **Media Tab** — Lists videos, audio, and images found on the current page. Filter by type, hide tiny icons, download individual files, click **`+ MP3`** to save both the video and an MP3 copy, or click **Download All**.
+- **Media Tab** — Lists videos, audio, and images found on the current page. Filter by type, hide tiny icons, download individual files, click **`+ MP3`** to save both the video and an MP3 copy, or click **Download All**. You can also right-click on any page/image/link to open the sidebar or archive a single item.
 - **Download Page / Queue Playlist** — Downloads the current page's video, or expands an entire playlist into a folder named after the playlist.
-- **Queue Tab** — Downloads one item at a time with a configurable pause between items (`5s` default) and remembers your queue if you close Firefox. Automatically pauses if 3 downloads in a row fail from the same site. Click any failed item to view or copy the command and log.
-- **Settings Tab** — Change your download folder, quality preset, speed limit, delay between downloads, toggle `metadata.jsonl` index logging, or enable **Use Firefox logged-in session** for sites that require sign-in.
+- **Queue Tab** — Downloads one item at a time with a configurable pause between items (`5s` default) and remembers your queue if you close Firefox. Automatically pauses if 3 downloads in a row fail from the same site. Click any failed item to view or copy the command and log, or click **Open Folder** to open your download directory.
+- **Settings Tab** — Change your download folder, quality preset, speed limit, delay between downloads, toggle `metadata.jsonl` index logging, skip already-archived videos (`--download-archive`), check tool status badges, or enable **Use Firefox logged-in session** for sites that require sign-in.
 
 ---
 

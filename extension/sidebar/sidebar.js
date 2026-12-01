@@ -49,6 +49,7 @@ const pauseBtn = document.getElementById("pauseBtn");
 const retryFailedBtn = document.getElementById("retryFailedBtn");
 const clearCompletedBtn = document.getElementById("clearCompletedBtn");
 const clearAllBtn = document.getElementById("clearAllBtn");
+const openFolderBtn = document.getElementById("openFolderBtn");
 const pauseReasonBanner = document.getElementById("pauseReasonBanner");
 const updatePromptBanner = document.getElementById("updatePromptBanner");
 const promptUpdateYtdlpBtn = document.getElementById("promptUpdateYtdlpBtn");
@@ -66,8 +67,12 @@ const denoPathInput = document.getElementById("denoPathInput");
 const directSubfolderInput = document.getElementById("directSubfolderInput");
 const autoResumeCheckbox = document.getElementById("autoResumeCheckbox");
 const useBrowserCookiesCheckbox = document.getElementById("useBrowserCookiesCheckbox");
+const useDownloadArchiveCheckbox = document.getElementById("useDownloadArchiveCheckbox");
 const saveMetadataCheckbox = document.getElementById("saveMetadataCheckbox");
 const settingsSavedMsg = document.getElementById("settingsSavedMsg");
+const toolBadgeYtdlp = document.getElementById("toolBadgeYtdlp");
+const toolBadgeDeno = document.getElementById("toolBadgeDeno");
+const toolBadgeFfmpeg = document.getElementById("toolBadgeFfmpeg");
 const updateYtdlpBtn = document.getElementById("updateYtdlpBtn");
 const updateYtdlpNightlyBtn = document.getElementById("updateYtdlpNightlyBtn");
 const updateDenoBtn = document.getElementById("updateDenoBtn");
@@ -125,21 +130,39 @@ function getQueueItemForUrl(url) {
 
 // --- Renderers ---
 
+function setToolBadge(el, label, isReady) {
+  el.classList.toggle("status-online", isReady);
+  el.classList.toggle("status-offline", !isReady);
+  el.lastElementChild.textContent = label;
+}
+
 function renderHeader() {
   const ns = appState.nativeStatus || {};
   if (ns.connected) {
     nativeStatusBtn.classList.add("status-online");
     nativeStatusBtn.classList.remove("status-offline");
-    nativeStatusText.textContent = ns.ytdlpVersion ? `yt-dlp ${ns.ytdlpVersion}` : "yt-dlp ready";
-    nativeStatusBtn.title = `Connected to dlv_host (ffmpeg: ${ns.ffmpeg ? "yes" : "no"}). Click to re-check.`;
+    nativeStatusText.textContent = ns.ytdlpVersion ? `yt-dlp ${ns.ytdlpVersion}` : "host ready (no yt-dlp)";
+    nativeStatusBtn.title = `Connected to dlv_host (deno: ${ns.deno ? "yes" : "no"}, ffmpeg: ${ns.ffmpeg ? "yes" : "no"}). Click to re-check.`;
   } else {
     nativeStatusBtn.classList.remove("status-online");
     nativeStatusBtn.classList.add("status-offline");
     nativeStatusText.textContent = "yt-dlp offline";
     nativeStatusBtn.title = ns.error
-      ? `Native host error: ${ns.error}. Run ./native-host/install.sh and click to retry.`
-      : "Native host not connected. Run ./native-host/install.sh and click to retry.";
+      ? `Native host error: ${ns.error}. Run the native host installer and click to retry.`
+      : "Native host not connected. Run the native host installer and click to retry.";
   }
+
+  setToolBadge(
+    toolBadgeYtdlp,
+    ns.connected && ns.ytdlpVersion ? `yt-dlp: ${ns.ytdlpVersion}` : "yt-dlp: Missing",
+    Boolean(ns.connected && ns.ytdlpVersion)
+  );
+  setToolBadge(toolBadgeDeno, ns.connected && ns.deno ? "Deno: Ready" : "Deno: Missing", Boolean(ns.connected && ns.deno));
+  setToolBadge(
+    toolBadgeFfmpeg,
+    ns.connected && ns.ffmpeg ? "FFmpeg: Ready" : "FFmpeg: Missing",
+    Boolean(ns.connected && ns.ffmpeg)
+  );
 
   downloadPageBtn.disabled = !isHttpUrl(pageData.pageUrl);
   downloadPageMp3Btn.disabled = !isHttpUrl(pageData.pageUrl);
@@ -496,6 +519,7 @@ function populateSettings() {
   directSubfolderInput.value = s.directSubfolder ?? "media-archive";
   autoResumeCheckbox.checked = s.autoResumeOnStartup !== false;
   useBrowserCookiesCheckbox.checked = Boolean(s.useBrowserCookies);
+  useDownloadArchiveCheckbox.checked = Boolean(s.useDownloadArchive);
   saveMetadataCheckbox.checked = s.saveMetadataIndex !== false;
 }
 
@@ -662,6 +686,10 @@ clearAllBtn.addEventListener("click", () => {
   browser.runtime.sendMessage({ type: "clearQueue" });
 });
 
+openFolderBtn.addEventListener("click", () => {
+  browser.runtime.sendMessage({ type: "openDownloadFolder" });
+});
+
 settingsForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   await browser.runtime.sendMessage({
@@ -675,6 +703,7 @@ settingsForm.addEventListener("submit", async (e) => {
       directSubfolder: directSubfolderInput.value.trim(),
       autoResumeOnStartup: autoResumeCheckbox.checked,
       useBrowserCookies: useBrowserCookiesCheckbox.checked,
+      useDownloadArchive: useDownloadArchiveCheckbox.checked,
       saveMetadataIndex: saveMetadataCheckbox.checked,
     },
   });

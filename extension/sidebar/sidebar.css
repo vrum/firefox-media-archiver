@@ -501,11 +501,16 @@ body {
 }
 
 .update-banner-actions,
-.tool-update-actions {
+.tool-update-actions,
+.tool-status-row {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
   margin-top: 4px;
+}
+
+.tool-status-row {
+  margin-bottom: 6px;
 }
 
 .queue-card-expandable {
