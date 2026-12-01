@@ -31,6 +31,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import urllib.request
@@ -168,6 +169,22 @@ def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
             "binary": "deno",
         }
 
+    if target == "ffmpeg":
+        if platform_name == "win32":
+            return {
+                "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip",
+                "archive": "zip",
+                "binary": "ffmpeg.exe",
+                "extra_binaries": ["ffmpeg.exe", "ffprobe.exe"],
+            }
+        tar_name = "ffmpeg-master-latest-linuxarm64-gpl.tar.xz" if is_arm else "ffmpeg-master-latest-linux64-gpl.tar.xz"
+        return {
+            "url": f"https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/{tar_name}",
+            "archive": "tar.xz",
+            "binary": "ffmpeg",
+            "extra_binaries": ["ffmpeg", "ffprobe"],
+        }
+
     raise ValueError(f"Unsupported tool target: {target}")
 
 
@@ -179,6 +196,16 @@ def resolve_ytdlp_executable():
     if os.path.isfile(managed):
         return managed
     return shutil.which("yt-dlp") or "yt-dlp"
+
+
+def resolve_ffmpeg_executable():
+    """Prefer managed ffmpeg in tools_dir, falling back to ffmpeg on PATH."""
+    tools_dir = get_tools_dir()
+    exe_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    managed = os.path.join(tools_dir, exe_name)
+    if os.path.isfile(managed):
+        return managed
+    return shutil.which("ffmpeg") or ""
 
 
 def resolve_deno_executable(deno_path):
@@ -263,7 +290,7 @@ def handle_ping():
     """Report yt-dlp version, ffmpeg availability, and managed tools directory."""
     ytdlp_path = resolve_ytdlp_executable()
     ytdlp_exists = os.path.isfile(ytdlp_path) or bool(shutil.which(ytdlp_path))
-    ffmpeg_path = shutil.which("ffmpeg")
+    ffmpeg_path = resolve_ffmpeg_executable()
     version = None
     err = None
 
@@ -302,7 +329,7 @@ def extract_mp3_from_video(video_path):
 
     mp3_path = os.path.splitext(video_path)[0] + ".mp3"
     ffmpeg_cmd = [
-        "ffmpeg",
+        resolve_ffmpeg_executable() or "ffmpeg",
         "-y",
         "-i",
         video_path,
@@ -664,37 +691,67 @@ def handle_update_tool(request_id, target, channel="stable", deno_path=""):
 
 
 def handle_install_tool(request_id, target):
+    """Download and install yt-dlp, deno, or ffmpeg into the managed tools directory."""
     try:
         spec = get_tool_download_spec(target)
         tools_dir = get_tools_dir()
         os.makedirs(tools_dir, exist_ok=True)
         dest_path = os.path.join(tools_dir, spec["binary"])
         tmp_dl = dest_path + ".download"
+        binaries = spec.get("extra_binaries") or [spec["binary"]]
+        installed_paths = []
 
         req = urllib.request.Request(spec["url"], headers={"User-Agent": "dlv-native-host/1.0"})
-        with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_dl, "wb") as out_f:
+        with urllib.request.urlopen(req, timeout=180) as resp, open(tmp_dl, "wb") as out_f:
             shutil.copyfileobj(resp, out_f)
 
         if spec["archive"] == "zip":
             with zipfile.ZipFile(tmp_dl, "r") as zf:
-                member = next(
-                    (name for name in zf.namelist() if os.path.basename(name) == spec["binary"]),
-                    None,
-                )
-                if not member:
-                    raise RuntimeError(f"{spec['binary']} not found inside downloaded archive")
-                tmp_bin = dest_path + ".new"
-                with zf.open(member) as src_f, open(tmp_bin, "wb") as dst_f:
-                    shutil.copyfileobj(src_f, dst_f)
+                for bin_name in binaries:
+                    member = next(
+                        (name for name in zf.namelist() if os.path.basename(name) == bin_name),
+                        None,
+                    )
+                    if not member:
+                        if bin_name == spec["binary"]:
+                            raise RuntimeError(f"{bin_name} not found inside downloaded archive")
+                        continue
+                    out_bin = os.path.join(tools_dir, bin_name)
+                    tmp_bin = out_bin + ".new"
+                    with zf.open(member) as src_f, open(tmp_bin, "wb") as dst_f:
+                        shutil.copyfileobj(src_f, dst_f)
+                    os.replace(tmp_bin, out_bin)
+                    installed_paths.append(out_bin)
             os.remove(tmp_dl)
-            os.replace(tmp_bin, dest_path)
+        elif spec["archive"] == "tar.xz":
+            with tarfile.open(tmp_dl, "r:xz") as tf:
+                for bin_name in binaries:
+                    member = next(
+                        (m for m in tf.getmembers() if m.isfile() and os.path.basename(m.name) == bin_name),
+                        None,
+                    )
+                    if not member:
+                        if bin_name == spec["binary"]:
+                            raise RuntimeError(f"{bin_name} not found inside downloaded archive")
+                        continue
+                    out_bin = os.path.join(tools_dir, bin_name)
+                    tmp_bin = out_bin + ".new"
+                    src_f = tf.extractfile(member)
+                    assert src_f is not None
+                    with src_f, open(tmp_bin, "wb") as dst_f:
+                        shutil.copyfileobj(src_f, dst_f)
+                    os.replace(tmp_bin, out_bin)
+                    installed_paths.append(out_bin)
+            os.remove(tmp_dl)
         else:
             os.replace(tmp_dl, dest_path)
+            installed_paths.append(dest_path)
 
         if sys.platform != "win32":
-            os.chmod(dest_path, 0o755)
+            for p in installed_paths:
+                os.chmod(p, 0o755)
 
-        if target == "yt-dlp":
+        if target in ("yt-dlp", "ffmpeg"):
             handle_ping()
 
         send_message({

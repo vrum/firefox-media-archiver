@@ -614,7 +614,7 @@ browser.runtime.onMessage.addListener((msg) => {
         const timer = setTimeout(() => {
           pendingToolUpdates.delete(requestId);
           reject(new Error("Timed out waiting for tool operation"));
-        }, 125000);
+        }, 185000);
 
         pendingToolUpdates.set(requestId, {
           resolve: (res) => {

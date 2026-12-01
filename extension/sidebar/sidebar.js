@@ -72,6 +72,7 @@ const updateYtdlpNightlyBtn = document.getElementById("updateYtdlpNightlyBtn");
 const updateDenoBtn = document.getElementById("updateDenoBtn");
 const installYtdlpBtn = document.getElementById("installYtdlpBtn");
 const installDenoBtn = document.getElementById("installDenoBtn");
+const installFfmpegBtn = document.getElementById("installFfmpegBtn");
 const toolUpdateOutput = document.getElementById("toolUpdateOutput");
 
 // --- Helpers ---
@@ -686,6 +687,7 @@ async function runToolAction(msgType, target, channel = "stable", triggerBtn = n
     promptUpdateNightlyBtn,
     installYtdlpBtn,
     installDenoBtn,
+    installFfmpegBtn,
     updateYtdlpBtn,
     updateYtdlpNightlyBtn,
     updateDenoBtn,
@@ -719,6 +721,7 @@ dismissUpdatePromptBtn.addEventListener("click", () => {
 
 installYtdlpBtn.addEventListener("click", () => runToolAction("installTool", "yt-dlp", "stable", installYtdlpBtn));
 installDenoBtn.addEventListener("click", () => runToolAction("installTool", "deno", "stable", installDenoBtn));
+installFfmpegBtn.addEventListener("click", () => runToolAction("installTool", "ffmpeg", "stable", installFfmpegBtn));
 updateYtdlpBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "stable", updateYtdlpBtn));
 updateYtdlpNightlyBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "nightly", updateYtdlpNightlyBtn));
 updateDenoBtn.addEventListener("click", () => runToolAction("updateTool", "deno", "stable", updateDenoBtn));

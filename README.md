@@ -27,8 +27,7 @@ A lightweight Firefox extension + `yt-dlp` native messaging host for archiving v
 - **Mozilla Firefox** (109.0 or newer).
 - **For `yt-dlp` support (optional — direct image/video file downloads work without it):**
   - **Python 3** (in `PATH`, unless using a PyInstaller-built `dlv_host` binary)
-  - **`yt-dlp`** and **`deno`** (can be installed via `winget` / package manager, or downloaded in one click from **Settings → Tools & Updates** once the native host is registered)
-  - **`ffmpeg`** (recommended, in `PATH`, required by `yt-dlp` when merging separate video/audio streams and for `+ MP3` extraction)
+  - **`yt-dlp`**, **`deno`**, and **`ffmpeg`** (can be installed via `winget` / package manager, or downloaded in one click from **Settings → Tools & Updates** once the native host is registered; `ffmpeg` is required for merging separate streams and `+ MP3` extraction)
 
 ---
 
@@ -106,7 +105,7 @@ This writes `%LOCALAPPDATA%\dlv_host\dlv_host.json` (registering `dlv_host.exe` 
   - Automatically pauses if 3 consecutive downloads from the same source website fail.
 - **Settings Tab**:
   - Configure the `yt-dlp` output directory (default `~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads (`5s` default), optional **Deno Path** (`--js-runtimes deno:<path>`), direct download subfolder (`dlv`), Firefox cookies (`--cookies-from-browser firefox`), and startup auto-resume.
-  - Download standalone `yt-dlp` / `deno` binaries or run updates (`yt-dlp -U` / `yt-dlp --update-to nightly` / `deno upgrade`) directly from **Tools & Updates**.
+  - Download standalone `yt-dlp`, `deno`, and `ffmpeg` (`yt-dlp/FFmpeg-Builds`) binaries or run updates (`yt-dlp -U` / `yt-dlp --update-to nightly` / `deno upgrade`) directly from **Tools & Updates**.
 
 ---
 
