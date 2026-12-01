@@ -32,7 +32,7 @@
     </div>
 
     <div id="playlistActions" class="page-actions" hidden>
-      <button id="queuePlaylistBtn" class="btn btn-accent btn-grow" title="Expand and queue all videos in this YouTube playlist">
+      <button id="queuePlaylistBtn" class="btn btn-accent btn-grow" title="Expand and queue all videos in this playlist">
         Queue Playlist (yt-dlp)
       </button>
       <button id="queuePlaylistMp3Btn" class="btn btn-secondary" title="Queue entire playlist and extract MP3 audio for each video">
@@ -154,7 +154,7 @@
       <div class="field">
         <label for="denoPathInput">Deno Path (optional)</label>
         <input id="denoPathInput" type="text" placeholder="Auto-detect (e.g. C:\Users\you\.deno\bin\deno.exe)" />
-        <small>Passed to yt-dlp via <code>--js-runtimes deno:&lt;path&gt;</code> if YouTube n-challenge fails.</small>
+        <small>Passed to yt-dlp via <code>--js-runtimes deno:&lt;path&gt;</code> if JS challenge solving fails.</small>
       </div>
 
       <div class="field">
@@ -194,7 +194,7 @@
 
       <div id="nativeHelpBox" class="help-box">
         <strong>Native Host Setup (for yt-dlp)</strong>
-        <p>Direct image and video downloads work out of the box. For YouTube, HLS streams, and 1000+ sites via <code>yt-dlp</code>, run <code>./native-host/install.sh</code> from the project folder and click the status pill above.</p>
+        <p>Direct image and video downloads work out of the box. For HLS/DASH streams and 1000+ supported sites via <code>yt-dlp</code>, install the native host and click the status pill above.</p>
       </div>
     </form>
   </main>

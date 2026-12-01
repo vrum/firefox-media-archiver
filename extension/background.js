@@ -519,7 +519,7 @@ async function scanActiveTab(explicitTabId = null) {
   const pageUrl = domResult.pageUrl || tab.url || "";
   const pageTitle = domResult.pageTitle || tab.title || "";
 
-  // If page has an active MSE <video> player (e.g. YouTube), surface page via yt-dlp
+  // If page has an active MSE <video> player, surface page via yt-dlp
   if (domResult.mseVideo && isHttpUrl(pageUrl)) {
     merged.set(pageUrl, {
       url: pageUrl,

@@ -6,7 +6,7 @@ A simple Firefox sidebar extension for saving videos, playlists, audio, and imag
 
 ## Quick Start (Windows)
 
-Direct image and plain video downloads work right after Step 1. Steps 2 and 3 add support for YouTube, playlists, Facebook, Reddit, and MP3 extraction.
+Direct image and plain video downloads work right after Step 1. Steps 2 and 3 add support for streaming sites, playlists, and MP3 extraction.
 
 ### Step 1: Install the Extension
 Install **Media Archiver** in Firefox:
@@ -21,8 +21,8 @@ Firefox add-ons aren't allowed to run local programs on their own, so a small he
 1. Click the **Media Archiver** icon in your Firefox toolbar to open the sidebar.
 2. Open the **Settings** tab and scroll to **Tools & Updates**.
 3. Click each download button once:
-   - **Download yt-dlp** — Downloads videos, audio, and playlists from YouTube, Facebook, Reddit, and 1000+ other sites.
-   - **Download Deno** — JavaScript runtime used by `yt-dlp` to solve YouTube's playback challenges.
+   - **Download yt-dlp** — Downloads videos, audio, and playlists from 1000+ supported sites.
+   - **Download Deno** — JavaScript runtime used by `yt-dlp` for sites that require JS challenge solving.
    - **Download FFmpeg** — Merges separate HD video/audio streams and extracts MP3 audio.
 
 That's it—you're ready to archive.
@@ -45,7 +45,7 @@ Linux and macOS already include Python 3 on most systems, so you don't need an `
 ## Using Media Archiver
 
 - **Media Tab** — Lists videos, audio, and images found on the current page. Filter by type, hide tiny icons, download individual files, click **`+ MP3`** to save both the video and an MP3 copy, or click **Download All**.
-- **Download Page / Queue Playlist** — Downloads the current page's video, or expands an entire YouTube playlist into a folder named after the playlist.
+- **Download Page / Queue Playlist** — Downloads the current page's video, or expands an entire playlist into a folder named after the playlist.
 - **Queue Tab** — Downloads one item at a time with a configurable pause between items (`5s` default) and remembers your queue if you close Firefox. Automatically pauses if 3 downloads in a row fail from the same site. Click any failed item to view or copy the command and log.
 - **Settings Tab** — Change your download folder, quality preset, speed limit, delay between downloads, or enable **Use Firefox logged-in session** for sites that require sign-in.
 
@@ -96,7 +96,7 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 ## Disclaimers
 
 - **Intended Use & Copyright:** Media Archiver is a personal archiving tool. You are responsible for how you use it and for complying with copyright laws and the terms of service of any websites you visit. Do not use it to bypass DRM or access controls.
-- **No Affiliation:** Not affiliated with or endorsed by Mozilla, Firefox, YouTube, Facebook, Reddit, `yt-dlp`, `Deno`, or `FFmpeg`.
+- **No Affiliation:** Not affiliated with or endorsed by Mozilla, Firefox, `yt-dlp`, `Deno`, `FFmpeg`, or any supported website.
 - **No Warranty:** Provided "AS IS" without warranty of any kind.
 
 ## License

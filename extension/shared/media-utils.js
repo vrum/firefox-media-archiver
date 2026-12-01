@@ -130,7 +130,7 @@ export function isHttpUrl(rawUrl) {
 }
 
 /**
- * Detect chunked streaming segments (HLS .ts, DASH .m4s, YouTube/Facebook byte-range chunks)
+ * Detect chunked streaming segments (HLS .ts, DASH .m4s, byte-range chunks)
  * that should not be listed as standalone downloadable videos.
  */
 export function isMediaSegmentUrl(rawUrl) {
