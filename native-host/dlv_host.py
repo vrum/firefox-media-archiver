@@ -21,6 +21,7 @@ PyInstaller note:
   because Firefox communicates with the host via stdin/stdout pipes.
 """
 
+from datetime import datetime, timezone
 import glob
 import json
 import os
@@ -422,6 +423,21 @@ def build_subprocess_env():
     return env
 
 
+def append_metadata_entry(output_dir, entry):
+    """Append one JSON line to metadata.jsonl inside output_dir (best-effort)."""
+    try:
+        os.makedirs(output_dir, exist_ok=True)
+        meta_path = os.path.join(output_dir, "metadata.jsonl")
+        payload = {
+            "downloadedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            **entry,
+        }
+        with open(meta_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception as exc:
+        log_debug(f"metadata write failed: {exc}")
+
+
 def run_download(
     item_id,
     url,
@@ -432,6 +448,8 @@ def run_download(
     extract_mp3=False,
     deno_path="",
     playlist_subdir="",
+    save_metadata=False,
+    title="",
 ):
     global _active_proc, _active_id, _cancel_requested
 
@@ -557,6 +575,7 @@ def run_download(
             "details": "\n".join(last_lines),
         })
     elif rc == 0:
+        mp3_filename = ""
         if extract_mp3 and fmt != "audio":
             video_path = final_filepath or (os.path.join(expanded_dir, last_filename) if last_filename else None)
             send_message({"type": "progress", "id": item_id, "percent": 100, "statusLine": "Extracting MP3 audio..."})
@@ -571,6 +590,18 @@ def run_download(
                     "details": "\n".join(last_lines),
                 })
                 return
+            mp3_filename = os.path.basename(mp3_or_err)
+
+        if save_metadata:
+            entry = {
+                "url": normalize_ytdlp_url(url),
+                "title": title or last_filename or "",
+                "filename": last_filename or "",
+                "format": fmt,
+            }
+            if mp3_filename:
+                entry["mp3"] = mp3_filename
+            append_metadata_entry(expanded_dir, entry)
 
         log_debug(f"[{item_id}] completed")
         payload = {"type": "completed", "id": item_id}
@@ -851,6 +882,8 @@ def main():
                     bool(msg.get("extractMp3", False)),
                     msg.get("denoPath", ""),
                     msg.get("playlistSubdir", ""),
+                    bool(msg.get("saveMetadata", False)),
+                    msg.get("title", ""),
                 ),
                 daemon=True,
             )

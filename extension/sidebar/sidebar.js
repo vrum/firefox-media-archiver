@@ -66,6 +66,7 @@ const denoPathInput = document.getElementById("denoPathInput");
 const directSubfolderInput = document.getElementById("directSubfolderInput");
 const autoResumeCheckbox = document.getElementById("autoResumeCheckbox");
 const useBrowserCookiesCheckbox = document.getElementById("useBrowserCookiesCheckbox");
+const saveMetadataCheckbox = document.getElementById("saveMetadataCheckbox");
 const settingsSavedMsg = document.getElementById("settingsSavedMsg");
 const updateYtdlpBtn = document.getElementById("updateYtdlpBtn");
 const updateYtdlpNightlyBtn = document.getElementById("updateYtdlpNightlyBtn");
@@ -495,6 +496,7 @@ function populateSettings() {
   directSubfolderInput.value = s.directSubfolder ?? "media-archive";
   autoResumeCheckbox.checked = s.autoResumeOnStartup !== false;
   useBrowserCookiesCheckbox.checked = Boolean(s.useBrowserCookies);
+  saveMetadataCheckbox.checked = s.saveMetadataIndex !== false;
 }
 
 function renderAll() {
@@ -673,6 +675,7 @@ settingsForm.addEventListener("submit", async (e) => {
       directSubfolder: directSubfolderInput.value.trim(),
       autoResumeOnStartup: autoResumeCheckbox.checked,
       useBrowserCookies: useBrowserCookiesCheckbox.checked,
+      saveMetadataIndex: saveMetadataCheckbox.checked,
     },
   });
   settingsSavedMsg.textContent = "Saved!";

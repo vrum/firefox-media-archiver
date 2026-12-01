@@ -47,7 +47,7 @@ Linux and macOS already include Python 3 on most systems, so you don't need an `
 - **Media Tab** — Lists videos, audio, and images found on the current page. Filter by type, hide tiny icons, download individual files, click **`+ MP3`** to save both the video and an MP3 copy, or click **Download All**.
 - **Download Page / Queue Playlist** — Downloads the current page's video, or expands an entire playlist into a folder named after the playlist.
 - **Queue Tab** — Downloads one item at a time with a configurable pause between items (`5s` default) and remembers your queue if you close Firefox. Automatically pauses if 3 downloads in a row fail from the same site. Click any failed item to view or copy the command and log.
-- **Settings Tab** — Change your download folder, quality preset, speed limit, delay between downloads, or enable **Use Firefox logged-in session** for sites that require sign-in.
+- **Settings Tab** — Change your download folder, quality preset, speed limit, delay between downloads, toggle `metadata.jsonl` index logging, or enable **Use Firefox logged-in session** for sites that require sign-in.
 
 ---
 

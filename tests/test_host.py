@@ -5,6 +5,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "native-host"))
@@ -121,6 +122,20 @@ class TestDlvHost(unittest.TestCase):
         ff_mac = dlv_host.get_tool_download_spec("ffmpeg", platform_name="darwin", machine="x86_64")
         self.assertEqual(ff_mac["archive"], "zip")
         self.assertIn("ffmpeg-master-latest-macos64-gpl.zip", ff_mac["url"])
+
+    def test_append_metadata_entry(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dlv_host.append_metadata_entry(
+                tmpdir,
+                {"url": "https://example.com/v", "title": "Sample", "filename": "Sample.mp4", "format": "best"},
+            )
+            meta_file = os.path.join(tmpdir, "metadata.jsonl")
+            self.assertTrue(os.path.exists(meta_file))
+            with open(meta_file, "r", encoding="utf-8") as f:
+                lines = [json.loads(line) for line in f.read().splitlines() if line.strip()]
+            self.assertEqual(len(lines), 1)
+            self.assertEqual(lines[0]["filename"], "Sample.mp4")
+            self.assertIn("downloadedAt", lines[0])
 
     def test_needs_ytdlp_update(self):
         self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: [youtube] [jsc] Error solving 2 challenge requests"]))

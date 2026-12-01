@@ -338,6 +338,7 @@ async function processQueue() {
         type: "download",
         id: next.id,
         url: next.url,
+        title: next.title || "",
         outputDir: state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
         playlistSubdir: next.playlistSubdir || "",
         format: state.settings.ytdlpFormat || DEFAULT_SETTINGS.ytdlpFormat,
@@ -345,6 +346,7 @@ async function processQueue() {
         denoPath: state.settings.denoPath || "",
         useBrowserCookies: Boolean(state.settings.useBrowserCookies),
         extractMp3: Boolean(next.extractMp3),
+        saveMetadata: state.settings.saveMetadataIndex !== false,
       });
     } catch (err) {
       state.queue = updateQueueItem(state.queue, next.id, {
