@@ -9,8 +9,8 @@ A simple Firefox sidebar extension for saving videos, playlists, audio, and imag
 Direct image and plain video downloads work right after Step 1. Steps 2 and 3 add support for streaming sites, playlists, and MP3 extraction.
 
 ### Step 1: Install the Extension
-Install **Media Archiver** in Firefox:
-- **Firefox Add-ons:** *(Link coming soon — or grab the signed `.xpi` from the [Latest GitHub Release](https://github.com/vrum/firefox-media-archiver/releases/latest) and drag it into Firefox.)*
+1. Download the signed **`.xpi`** file from the [Latest GitHub Release](https://github.com/vrum/firefox-media-archiver/releases/latest).
+2. Drag and drop the `.xpi` file onto an open Firefox window (or open it with `Ctrl+O` in Firefox) and click **Add**.
 
 ### Step 2: Install the Helper App (`dlv_host`)
 Firefox add-ons aren't allowed to run local programs on their own, so a small helper app bridges Firefox to your downloader tools:
