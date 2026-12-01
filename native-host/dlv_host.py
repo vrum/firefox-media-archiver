@@ -4,6 +4,7 @@ Firefox Native Messaging host for DLV extension.
 Bridges extension download requests to yt-dlp with real-time progress and cancellation.
 """
 
+import glob
 import json
 import os
 import re
@@ -234,11 +235,16 @@ def build_subprocess_env():
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
     if sys.platform == "win32" and not shutil.which("deno", path=env.get("PATH")):
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
         extra_dirs = [
             os.path.join(os.path.expanduser("~"), ".deno", "bin"),
-            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links"),
+            os.path.join(local_app_data, "Microsoft", "WinGet", "Links"),
             os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Deno", "bin"),
         ]
+        if local_app_data:
+            extra_dirs.extend(
+                glob.glob(os.path.join(local_app_data, "Microsoft", "WinGet", "Packages", "DenoLand.Deno*"))
+            )
         existing = [d for d in extra_dirs if d and os.path.isdir(d)]
         if existing:
             env["PATH"] = os.pathsep.join(existing) + os.pathsep + env.get("PATH", "")
