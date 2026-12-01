@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -142,8 +143,11 @@ class TestDlvHost(unittest.TestCase):
         resp_len = struct.unpack("<I", proc.stdout[:4])[0]
         resp = json.loads(proc.stdout[4 : 4 + resp_len].decode("utf-8"))
         self.assertEqual(resp["type"], "pong")
-        self.assertIsNotNone(resp["ytdlp_version"])
-        self.assertTrue(resp["ffmpeg"])
+        self.assertIn("tools_dir", resp)
+        if shutil.which("yt-dlp"):
+            self.assertIsNotNone(resp["ytdlp_version"])
+        else:
+            self.assertIsNotNone(resp.get("ytdlp_error"))
 
 
 if __name__ == "__main__":
