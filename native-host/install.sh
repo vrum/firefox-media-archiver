@@ -29,7 +29,7 @@ cat > "${TARGET_FILE}" <<EOF
   "path": "${HOST_TARGET}",
   "type": "stdio",
   "allowed_extensions": [
-    "dlv@local.extension"
+    "media-archiver@vrum.github.io"
   ]
 }
 EOF

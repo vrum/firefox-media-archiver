@@ -25,7 +25,7 @@ $Manifest = @{
     description        = "Media Archiver (DLV) Firefox extension native messaging host for yt-dlp"
     path               = $HostTarget
     type               = "stdio"
-    allowed_extensions = @("dlv@local.extension")
+    allowed_extensions = @("media-archiver@vrum.github.io")
 }
 
 $Manifest | ConvertTo-Json -Depth 3 | Set-Content -Path $ManifestPath -Encoding UTF8

@@ -5,7 +5,7 @@
   "description": "Download videos, audio, and images from web pages via browser downloads or yt-dlp, with a persistent queue in the sidebar.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "dlv@local.extension",
+      "id": "media-archiver@vrum.github.io",
       "strict_min_version": "109.0"
     }
   },

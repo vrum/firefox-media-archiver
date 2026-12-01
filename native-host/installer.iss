@@ -43,7 +43,7 @@ begin
       '  "path": "' + ExePath + '",' + #13#10 +
       '  "type": "stdio",' + #13#10 +
       '  "allowed_extensions": [' + #13#10 +
-      '    "dlv@local.extension"' + #13#10 +
+      '    "media-archiver@vrum.github.io"' + #13#10 +
       '  ]' + #13#10 +
       '}' + #13#10;
     SaveStringToFile(JsonPath, JsonContent, False);
