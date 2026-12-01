@@ -144,6 +144,12 @@
       </div>
 
       <div class="field">
+        <label for="denoPathInput">Deno Path (optional)</label>
+        <input id="denoPathInput" type="text" placeholder="Auto-detect (e.g. C:\Users\you\.deno\bin\deno.exe)" />
+        <small>Passed to yt-dlp via <code>--js-runtimes deno:&lt;path&gt;</code> if YouTube n-challenge fails.</small>
+      </div>
+
+      <div class="field">
         <label for="directSubfolderInput">Direct Download Subfolder</label>
         <input id="directSubfolderInput" type="text" placeholder="dlv" />
         <small>Subfolder inside Firefox's default Downloads folder (leave empty for root).</small>

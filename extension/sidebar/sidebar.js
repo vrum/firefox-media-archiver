@@ -57,6 +57,7 @@ const ytdlpDirInput = document.getElementById("ytdlpDirInput");
 const ytdlpFormatSelect = document.getElementById("ytdlpFormatSelect");
 const ytdlpRateLimitSelect = document.getElementById("ytdlpRateLimitSelect");
 const delayBetweenDownloadsSelect = document.getElementById("delayBetweenDownloadsSelect");
+const denoPathInput = document.getElementById("denoPathInput");
 const directSubfolderInput = document.getElementById("directSubfolderInput");
 const autoResumeCheckbox = document.getElementById("autoResumeCheckbox");
 const useBrowserCookiesCheckbox = document.getElementById("useBrowserCookiesCheckbox");
@@ -429,6 +430,7 @@ function populateSettings() {
   ytdlpFormatSelect.value = s.ytdlpFormat ?? "best";
   ytdlpRateLimitSelect.value = s.ytdlpRateLimit ?? "";
   delayBetweenDownloadsSelect.value = String(s.delayBetweenDownloadsSec ?? 5);
+  denoPathInput.value = s.denoPath ?? "";
   directSubfolderInput.value = s.directSubfolder ?? "dlv";
   autoResumeCheckbox.checked = s.autoResumeOnStartup !== false;
   useBrowserCookiesCheckbox.checked = Boolean(s.useBrowserCookies);
@@ -606,6 +608,7 @@ settingsForm.addEventListener("submit", async (e) => {
       ytdlpFormat: ytdlpFormatSelect.value,
       ytdlpRateLimit: ytdlpRateLimitSelect.value,
       delayBetweenDownloadsSec: parseInt(delayBetweenDownloadsSelect.value, 10) || 0,
+      denoPath: denoPathInput.value.trim(),
       directSubfolder: directSubfolderInput.value.trim(),
       autoResumeOnStartup: autoResumeCheckbox.checked,
       useBrowserCookies: useBrowserCookiesCheckbox.checked,

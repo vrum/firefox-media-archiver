@@ -110,7 +110,7 @@ This makes `native-host/dlv_host.py` executable and writes `~/.mozilla/native-me
   - Click any failed card to view the exact `yt-dlp` command and full output log.
   - Automatically pauses if 3 consecutive downloads from the same source website fail.
 - **Settings Tab**:
-  - Configure the `yt-dlp` output directory (default `~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads (`5s` default), direct download subfolder (`dlv`), Firefox cookies (`--cookies-from-browser firefox`), and startup auto-resume.
+  - Configure the `yt-dlp` output directory (default `~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads (`5s` default), optional **Deno Path** (`--js-runtimes deno:<path>`), direct download subfolder (`dlv`), Firefox cookies (`--cookies-from-browser firefox`), and startup auto-resume.
 
 ---
 

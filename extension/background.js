@@ -324,6 +324,7 @@ async function processQueue() {
         outputDir: state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
         format: state.settings.ytdlpFormat || DEFAULT_SETTINGS.ytdlpFormat,
         rateLimit: state.settings.ytdlpRateLimit || "",
+        denoPath: state.settings.denoPath || "",
         useBrowserCookies: Boolean(state.settings.useBrowserCookies),
         extractMp3: Boolean(next.extractMp3),
       });

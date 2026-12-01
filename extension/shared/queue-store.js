@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = {
   ytdlpDir: "~/Downloads/dlv",
   ytdlpFormat: "best",
   ytdlpRateLimit: "",
+  denoPath: "",
   delayBetweenDownloadsSec: 5,
   directSubfolder: "dlv",
   autoResumeOnStartup: true,

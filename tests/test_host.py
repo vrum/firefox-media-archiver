@@ -54,6 +54,12 @@ class TestDlvHost(unittest.TestCase):
         self.assertIn("--no-simulate", mp3_cmd)
         self.assertIn("--print", mp3_cmd)
 
+        deno_cmd, _ = dlv_host.build_ytdlp_cmd(
+            "https://example.com/v", "/tmp/out", "best", deno_path="/custom/bin/deno"
+        )
+        self.assertIn("--js-runtimes", deno_cmd)
+        self.assertIn("deno:/custom/bin/deno", deno_cmd)
+
     def test_parse_playlist_json(self):
         title, entries = dlv_host.parse_playlist_json(
             {

@@ -94,7 +94,26 @@ def normalize_ytdlp_url(url):
 FILEPATH_MARKER = "__DLV_FILEPATH__:"
 
 
-def build_ytdlp_cmd(url, output_dir, fmt="best", use_browser_cookies=False, rate_limit="", extract_mp3=False):
+def resolve_deno_executable(deno_path):
+    raw = (deno_path or "").strip().strip('"')
+    if not raw:
+        return ""
+    expanded = os.path.expanduser(raw)
+    if os.path.isdir(expanded):
+        exe_name = "deno.exe" if sys.platform == "win32" else "deno"
+        return os.path.join(expanded, exe_name)
+    return expanded
+
+
+def build_ytdlp_cmd(
+    url,
+    output_dir,
+    fmt="best",
+    use_browser_cookies=False,
+    rate_limit="",
+    extract_mp3=False,
+    deno_path="",
+):
     url = normalize_ytdlp_url(url)
     expanded_dir = os.path.expanduser(output_dir or "~/Downloads/dlv")
     cmd = [
@@ -107,6 +126,10 @@ def build_ytdlp_cmd(url, output_dir, fmt="best", use_browser_cookies=False, rate
         "-o",
         "%(uploader,channel&{:.40s} - |)s%(title,description|Video).90s [%(id)s].%(ext)s",
     ]
+
+    resolved_deno = resolve_deno_executable(deno_path)
+    if resolved_deno:
+        cmd.extend(["--js-runtimes", f"deno:{resolved_deno}"])
 
     if extract_mp3 and fmt != "audio":
         cmd.extend(["--no-simulate", "--print", f"after_move:{FILEPATH_MARKER}%(filepath)s"])
@@ -222,7 +245,16 @@ def build_subprocess_env():
     return env
 
 
-def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_limit="", extract_mp3=False):
+def run_download(
+    item_id,
+    url,
+    output_dir,
+    fmt,
+    use_browser_cookies=False,
+    rate_limit="",
+    extract_mp3=False,
+    deno_path="",
+):
     global _active_proc, _active_id, _cancel_requested
 
     try:
@@ -233,6 +265,7 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
             use_browser_cookies=use_browser_cookies,
             rate_limit=rate_limit,
             extract_mp3=extract_mp3,
+            deno_path=deno_path,
         )
         os.makedirs(expanded_dir, exist_ok=True)
     except Exception as exc:
@@ -483,6 +516,7 @@ def main():
                     bool(msg.get("useBrowserCookies", False)),
                     msg.get("rateLimit", ""),
                     bool(msg.get("extractMp3", False)),
+                    msg.get("denoPath", ""),
                 ),
                 daemon=True,
             )
