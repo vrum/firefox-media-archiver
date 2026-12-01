@@ -261,7 +261,7 @@ function renderCooldownBanner() {
   if (remainingMs > 0 && !appState.paused) {
     const secs = Math.ceil(remainingMs / 1000);
     cooldownBanner.hidden = false;
-    cooldownBanner.textContent = `Respectful delay: next download in ${secs}s...`;
+    cooldownBanner.textContent = `Next download in ${secs}s...`;
   } else {
     cooldownBanner.hidden = true;
     cooldownBanner.textContent = "";

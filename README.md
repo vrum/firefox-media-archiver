@@ -1,6 +1,6 @@
 # Media Archiver
 
-A simple, respectful Firefox sidebar extension for archiving videos, playlists, audio, and images from web pages—powered by browser downloads and `yt-dlp`.
+A simple Firefox sidebar extension for archiving videos, playlists, audio, and images from web pages—powered by browser downloads and `yt-dlp`.
 
 ---
 
@@ -53,7 +53,7 @@ Firefox extensions run in a sandbox and cannot launch external programs directly
   - **Download Page (yt-dlp)** (and **`+ MP3`**) downloads the current tab's video.
   - When a YouTube `list=` parameter is detected, **Queue Playlist (yt-dlp)** (and **`+ MP3`**) appears to expand and queue each video into a subfolder named after the playlist.
 - **Queue Tab**:
-  - Downloads run **1 at a time** with a configurable respectful delay (`5s` default) and persist across Firefox restarts.
+  - Downloads run **1 at a time** with a configurable delay between items (`5s` default) and persist across Firefox restarts.
   - Automatically pauses if 3 consecutive downloads from the same site fail.
   - Click any failed card to inspect and copy the exact command and full output log.
   - Use **Pause/Resume**, **Retry Failed**, **Clear Done**, **Clear All**, **Cancel**, **Retry**, and **Remove**.
