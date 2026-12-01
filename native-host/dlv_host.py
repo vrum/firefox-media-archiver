@@ -615,9 +615,12 @@ def run_download(
             append_metadata_entry(expanded_dir, entry)
 
         log_debug(f"[{item_id}] completed")
-        payload = {"type": "completed", "id": item_id}
+        resolved_file = final_filepath or (os.path.join(expanded_dir, last_filename) if last_filename else "")
+        payload = {"type": "completed", "id": item_id, "folderPath": expanded_dir}
         if last_filename:
             payload["filename"] = last_filename
+        if resolved_file:
+            payload["filePath"] = resolved_file
         send_message(payload)
     else:
         err_lines = [l for l in last_lines if "ERROR:" in l or "WARNING:" in l]
@@ -913,6 +916,24 @@ def handle_open_folder(output_dir):
         log_debug(f"open_folder failed: {exc}")
 
 
+def handle_open_file(file_path):
+    """Open a downloaded file in the OS default application."""
+    if not file_path:
+        return
+    expanded = os.path.expanduser(file_path)
+    if not os.path.exists(expanded):
+        return
+    try:
+        if sys.platform == "win32":
+            os.startfile(expanded)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", expanded], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["xdg-open", expanded], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as exc:
+        log_debug(f"open_file failed: {exc}")
+
+
 def handle_cancel(item_id):
     global _cancel_requested
     proc_to_kill = None
@@ -1012,6 +1033,8 @@ def main():
             t.start()
         elif msg_type == "openFolder":
             handle_open_folder(msg.get("outputDir", "~/Downloads/media-archive"))
+        elif msg_type == "openFile":
+            handle_open_file(msg.get("filePath", ""))
         elif msg_type == "cancel":
             handle_cancel(msg.get("id"))
 

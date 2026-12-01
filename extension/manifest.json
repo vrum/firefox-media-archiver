@@ -27,6 +27,7 @@
     "tabs",
     "storage",
     "downloads",
+    "downloads.open",
     "nativeMessaging",
     "webRequest",
     "menus",

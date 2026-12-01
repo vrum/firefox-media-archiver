@@ -249,6 +249,8 @@ async function handleNativeMessage(msg) {
       error: null,
     };
     if (msg.filename) patch.filename = msg.filename;
+    if (msg.filePath) patch.filePath = msg.filePath;
+    if (msg.folderPath) patch.folderPath = msg.folderPath;
     state.queue = updateQueueItem(state.queue, id, patch).queue;
     isProcessing = false;
     await saveState();
@@ -866,6 +868,43 @@ browser.runtime.onMessage.addListener((msg) => {
       }
       browser.downloads.showDefaultFolder();
       return Promise.resolve({ ok: true });
+
+    case "openItemFile": {
+      const target = state.queue.find((q) => q.id === msg.id);
+      if (!target) return Promise.resolve({ ok: false });
+      if (target.backend === "direct" && target.browserDownloadId != null) {
+        return browser.downloads
+          .open(target.browserDownloadId)
+          .catch(() => browser.downloads.show(target.browserDownloadId))
+          .then(() => ({ ok: true }))
+          .catch(() => ({ ok: false }));
+      }
+      if (target.filePath && nativePort) {
+        nativePort.postMessage({ type: "openFile", filePath: target.filePath });
+        return Promise.resolve({ ok: true });
+      }
+      return Promise.resolve({ ok: false });
+    }
+
+    case "openItemFolder": {
+      const target = state.queue.find((q) => q.id === msg.id);
+      if (!target) return Promise.resolve({ ok: false });
+      if (target.backend === "direct" && target.browserDownloadId != null) {
+        return browser.downloads
+          .show(target.browserDownloadId)
+          .then(() => ({ ok: true }))
+          .catch(() => ({ ok: false }));
+      }
+      if (nativePort) {
+        nativePort.postMessage({
+          type: "openFolder",
+          outputDir: target.folderPath || state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
+        });
+        return Promise.resolve({ ok: true });
+      }
+      browser.downloads.showDefaultFolder();
+      return Promise.resolve({ ok: true });
+    }
 
     default:
       return undefined;

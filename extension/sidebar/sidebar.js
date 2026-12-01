@@ -494,6 +494,24 @@ function renderQueueList() {
         browser.runtime.sendMessage({ type: "retryItem", id: item.id });
       });
       btns.appendChild(retryBtn);
+    } else if (item.status === "completed") {
+      const openBtn = document.createElement("button");
+      openBtn.className = "btn btn-primary btn-sm";
+      openBtn.textContent = "Open";
+      openBtn.title = "Open downloaded file";
+      openBtn.addEventListener("click", () => {
+        browser.runtime.sendMessage({ type: "openItemFile", id: item.id });
+      });
+      btns.appendChild(openBtn);
+
+      const folderBtn = document.createElement("button");
+      folderBtn.className = "btn btn-secondary btn-sm";
+      folderBtn.textContent = "Folder";
+      folderBtn.title = "Show in folder";
+      folderBtn.addEventListener("click", () => {
+        browser.runtime.sendMessage({ type: "openItemFolder", id: item.id });
+      });
+      btns.appendChild(folderBtn);
     }
 
     const removeBtn = document.createElement("button");
