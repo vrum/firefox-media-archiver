@@ -1,0 +1,102 @@
+name: Test & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JS syntax & run JS tests
+        run: |
+          node --check extension/background.js
+          node --check extension/content.js
+          node --check extension/sidebar/sidebar.js
+          node --test tests/test_queue.mjs
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+
+  build-extension:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Package unsigned extension zip
+        run: |
+          mkdir -p artifacts
+          (cd extension && zip -r ../artifacts/media-archiver-unsigned.zip .)
+      - name: Sign unlisted XPI on AMO (if secrets configured)
+        if: ${{ secrets.AMO_JWT_ISSUER != '' && secrets.AMO_JWT_SECRET != '' }}
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          npx --yes web-ext sign \
+            --source-dir extension \
+            --artifacts-dir artifacts \
+            --channel unlisted \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-artifacts
+          path: artifacts/*
+
+  build-windows-host:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build dlv_host.exe with PyInstaller
+        shell: pwsh
+        run: .\native-host\build_exe.ps1
+      - name: Build MediaArchiver-Host-Setup.exe with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $env:PATH += ";C:\Program Files (x86)\Inno Setup 6"
+          }
+          iscc .\native-host\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-host-artifacts
+          path: |
+            native-host/dist/dlv_host.exe
+            native-host/dist/MediaArchiver-Host-Setup.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-extension, build-windows-host]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          generate_release_notes: true

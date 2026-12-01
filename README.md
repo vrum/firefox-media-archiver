@@ -97,6 +97,13 @@ pyinstaller --onefile --console --clean --name dlv_host dlv_host.py
 
 > **Important:** Keep `--console` (do **not** use `--noconsole` / `--windowed`), because Firefox native messaging communicates with `dlv_host` over `stdin`/`stdout` pipes.
 
+#### 3. Automated Releases via GitHub Actions
+Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) triggers [release.yml](.github/workflows/release.yml), which:
+- Runs JS and Python tests.
+- Packages `media-archiver-unsigned.zip` (and automatically signs an unlisted `.xpi` via `web-ext sign` if `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets are set—note you must use a unique `gecko.id` in `extension/manifest.json` for AMO).
+- Builds `dlv_host.exe` (PyInstaller) and `MediaArchiver-Host-Setup.exe` ([installer.iss](native-host/installer.iss)) on `windows-latest`.
+- Publishes all artifacts to a GitHub Release.
+
 ---
 
 ## Disclaimers
