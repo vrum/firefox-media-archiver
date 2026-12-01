@@ -76,6 +76,7 @@ const toolBadgeFfmpeg = document.getElementById("toolBadgeFfmpeg");
 const updateYtdlpBtn = document.getElementById("updateYtdlpBtn");
 const updateYtdlpNightlyBtn = document.getElementById("updateYtdlpNightlyBtn");
 const updateDenoBtn = document.getElementById("updateDenoBtn");
+const updateFfmpegBtn = document.getElementById("updateFfmpegBtn");
 const installYtdlpBtn = document.getElementById("installYtdlpBtn");
 const installDenoBtn = document.getElementById("installDenoBtn");
 const installFfmpegBtn = document.getElementById("installFfmpegBtn");
@@ -723,6 +724,7 @@ async function runToolAction(msgType, target, channel = "stable", triggerBtn = n
     updateYtdlpBtn,
     updateYtdlpNightlyBtn,
     updateDenoBtn,
+    updateFfmpegBtn,
   ];
   for (const b of btns) b.disabled = true;
   const origLabel = triggerBtn ? triggerBtn.textContent : "";
@@ -757,6 +759,7 @@ installFfmpegBtn.addEventListener("click", () => runToolAction("installTool", "f
 updateYtdlpBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "stable", updateYtdlpBtn));
 updateYtdlpNightlyBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "nightly", updateYtdlpNightlyBtn));
 updateDenoBtn.addEventListener("click", () => runToolAction("updateTool", "deno", "stable", updateDenoBtn));
+updateFfmpegBtn.addEventListener("click", () => runToolAction("updateTool", "ffmpeg", "stable", updateFfmpegBtn));
 
 // Live updates from background
 browser.runtime.onMessage.addListener((msg) => {

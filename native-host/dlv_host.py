@@ -707,6 +707,11 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False, deno_path
 
 
 def handle_update_tool(request_id, target, channel="stable", deno_path=""):
+    if target == "ffmpeg":
+        # FFmpeg has no built-in self-updater; re-fetch the latest static build.
+        handle_install_tool(request_id, "ffmpeg")
+        return
+
     env = build_subprocess_env()
     if target == "deno":
         deno_exe = resolve_deno_executable(deno_path) or shutil.which("deno", path=env.get("PATH"))
