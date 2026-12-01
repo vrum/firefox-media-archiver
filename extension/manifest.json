@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "DLV - Simple Media Downloader",
+  "name": "Media Archiver",
   "version": "1.0.0",
   "description": "Download videos, audio, and images from web pages via browser downloads or yt-dlp, with a persistent queue in the sidebar.",
   "browser_specific_settings": {
@@ -28,11 +28,11 @@
   },
   "browser_action": {
     "default_icon": "icons/icon.svg",
-    "default_title": "Toggle DLV Media Sidebar"
+    "default_title": "Toggle Media Archiver Sidebar"
   },
   "sidebar_action": {
     "default_icon": "icons/icon.svg",
-    "default_title": "DLV Media Downloader",
+    "default_title": "Media Archiver",
     "default_panel": "sidebar/sidebar.html",
     "open_at_install": false
   }

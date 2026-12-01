@@ -1,6 +1,6 @@
-# DLV - Simple Firefox Media Downloader
+# Media Archiver
 
-A lightweight Firefox extension + `yt-dlp` native messaging host for downloading videos, audio, and images from web pages with a persistent download queue in the sidebar.
+A lightweight Firefox extension + `yt-dlp` native messaging host for archiving videos, playlists, audio, and images from web pages with a persistent download queue in the sidebar.
 
 ## Features
 
