@@ -501,6 +501,12 @@ body {
   align-items: flex-start;
 }
 
+.error-copy-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .error-details {
   width: 100%;
   margin: 0;

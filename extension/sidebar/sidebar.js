@@ -338,32 +338,56 @@ function renderQueueList() {
         const detailsWrap = document.createElement("div");
         detailsWrap.className = "error-details-wrap";
 
-        if (item.command) {
-          const copyBtn = document.createElement("button");
-          copyBtn.className = "btn btn-secondary btn-sm";
-          copyBtn.type = "button";
-          copyBtn.textContent = "Copy Command";
-          copyBtn.addEventListener("click", async (e) => {
-            e.stopPropagation();
-            try {
-              await navigator.clipboard.writeText(item.command);
-              copyBtn.textContent = "Copied!";
-              setTimeout(() => {
-                copyBtn.textContent = "Copy Command";
-              }, 1500);
-            } catch {
-              copyBtn.textContent = "Copy failed";
-            }
-          });
-          detailsWrap.appendChild(copyBtn);
-        }
-
         const detailsEl = document.createElement("pre");
         detailsEl.className = "error-details";
         const parts = [];
         if (item.command) parts.push(`Command:\n${item.command}`);
         if (item.errorDetails) parts.push(`Output:\n${item.errorDetails}`);
-        detailsEl.textContent = parts.join("\n\n");
+        const fullText = parts.join("\n\n");
+        detailsEl.textContent = fullText;
+
+        const copyRow = document.createElement("div");
+        copyRow.className = "error-copy-row";
+
+        if (item.command) {
+          const copyCmdBtn = document.createElement("button");
+          copyCmdBtn.className = "btn btn-secondary btn-sm";
+          copyCmdBtn.type = "button";
+          copyCmdBtn.textContent = "Copy Command";
+          copyCmdBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            try {
+              await navigator.clipboard.writeText(item.command);
+              copyCmdBtn.textContent = "Copied!";
+              setTimeout(() => {
+                copyCmdBtn.textContent = "Copy Command";
+              }, 1500);
+            } catch {
+              copyCmdBtn.textContent = "Copy failed";
+            }
+          });
+          copyRow.appendChild(copyCmdBtn);
+        }
+
+        const copyAllBtn = document.createElement("button");
+        copyAllBtn.className = "btn btn-secondary btn-sm";
+        copyAllBtn.type = "button";
+        copyAllBtn.textContent = "Copy All";
+        copyAllBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(fullText);
+            copyAllBtn.textContent = "Copied!";
+            setTimeout(() => {
+              copyAllBtn.textContent = "Copy All";
+            }, 1500);
+          } catch {
+            copyAllBtn.textContent = "Copy failed";
+          }
+        });
+        copyRow.appendChild(copyAllBtn);
+
+        detailsWrap.appendChild(copyRow);
         detailsWrap.appendChild(detailsEl);
         card.appendChild(detailsWrap);
       }
