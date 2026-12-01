@@ -1,0 +1,466 @@
+#!/usr/bin/env python3
+"""
+Firefox Native Messaging host for DLV extension.
+Bridges extension download requests to yt-dlp with real-time progress and cancellation.
+"""
+
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+
+LOG_PATH = os.path.join(tempfile.gettempdir(), "dlv_host.log")
+
+
+def log_debug(msg):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(f"{msg}\n")
+    except Exception:
+        pass
+
+PROGRESS_RE = re.compile(
+    r"\[download\]\s+(?P<percent>\d+(?:\.\d+)?)%\s+of\s+(?:~\s*)?\S+(?:\s+at\s+(?P<speed>\S+))?(?:\s+ETA\s+(?P<eta>\S+))?"
+)
+DEST_RE = re.compile(r"\[download\]\s+Destination:\s+(?P<path>.+)$")
+MERGER_RE = re.compile(r'\[Merger\]\s+Merging formats into\s+"(?P<path>.+)"$')
+ALREADY_RE = re.compile(r"\[download\]\s+(?P<path>.+?)\s+has already been downloaded$")
+
+_stdout_lock = threading.Lock()
+_proc_lock = threading.Lock()
+_active_proc = None
+_active_id = None
+_cancel_requested = False
+
+
+def read_message():
+    raw_len = sys.stdin.buffer.read(4)
+    if not raw_len or len(raw_len) < 4:
+        return None
+    msg_len = struct.unpack("<I", raw_len)[0]
+    if msg_len == 0:
+        return None
+    data = sys.stdin.buffer.read(msg_len)
+    if not data or len(data) < msg_len:
+        return None
+    return json.loads(data.decode("utf-8"))
+
+
+def send_message(payload):
+    encoded = json.dumps(payload).encode("utf-8")
+    frame = struct.pack("<I", len(encoded)) + encoded
+    with _stdout_lock:
+        sys.stdout.buffer.write(frame)
+        sys.stdout.buffer.flush()
+
+
+def parse_progress_line(line):
+    line = line.strip()
+    if not line:
+        return None
+
+    m = PROGRESS_RE.search(line)
+    if m:
+        return {
+            "kind": "progress",
+            "percent": float(m.group("percent")),
+            "speed": m.group("speed") or "",
+            "eta": m.group("eta") or "",
+        }
+
+    for regex in (MERGER_RE, DEST_RE, ALREADY_RE):
+        m = regex.search(line)
+        if m:
+            return {
+                "kind": "filename",
+                "filename": os.path.basename(m.group("path").strip()),
+            }
+
+    return None
+
+
+def normalize_ytdlp_url(url):
+    if not url:
+        return url
+    return re.sub(r"^(https?://)(?:old|new|np)\.reddit\.com(/|$)", r"\1www.reddit.com\2", url, flags=re.IGNORECASE)
+
+
+FILEPATH_MARKER = "__DLV_FILEPATH__:"
+
+
+def build_ytdlp_cmd(url, output_dir, fmt="best", use_browser_cookies=False, rate_limit="", extract_mp3=False):
+    url = normalize_ytdlp_url(url)
+    expanded_dir = os.path.expanduser(output_dir or "~/Downloads/dlv")
+    cmd = [
+        "yt-dlp",
+        "--newline",
+        "--progress",
+        "--no-playlist",
+        "-P",
+        expanded_dir,
+        "-o",
+        "%(uploader,channel&{:.40s} - |)s%(title,description|Video).90s [%(id)s].%(ext)s",
+    ]
+
+    if extract_mp3 and fmt != "audio":
+        cmd.extend(["--no-simulate", "--print", f"after_move:{FILEPATH_MARKER}%(filepath)s"])
+
+    if use_browser_cookies:
+        cmd.extend(["--cookies-from-browser", "firefox"])
+
+    if rate_limit and re.fullmatch(r"\d+(?:\.\d+)?[KMGkmg]?", str(rate_limit).strip()):
+        cmd.extend(["--limit-rate", str(rate_limit).strip()])
+
+    audio_pref = "(ba[format_note*=original]/ba[language^=en]/ba)"
+
+    if fmt == "audio":
+        cmd.extend(["-f", "ba[format_note*=original]/ba[language^=en]/ba/b", "-x", "--audio-format", "mp3"])
+    elif fmt == "1080p":
+        cmd.extend(["-f", f"bv*[height<=1080]+{audio_pref}/bv*[height<=1080]+ba/b[height<=1080]/b"])
+    elif fmt == "720p":
+        cmd.extend(["-f", f"bv*[height<=720]+{audio_pref}/bv*[height<=720]+ba/b[height<=720]/b"])
+    elif fmt == "480p":
+        cmd.extend(["-f", f"bv*[height<=480]+{audio_pref}/bv*[height<=480]+ba/b[height<=480]/b"])
+    else:
+        cmd.extend(["-f", f"bv*+{audio_pref}/bv*+ba/b"])
+
+    cmd.append(url)
+    return cmd, expanded_dir
+
+
+def handle_ping():
+    ytdlp_path = shutil.which("yt-dlp")
+    ffmpeg_path = shutil.which("ffmpeg")
+    version = None
+    err = None
+
+    if ytdlp_path:
+        try:
+            res = subprocess.run(
+                [ytdlp_path, "--version"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
+            version = res.stdout.strip()
+        except Exception as exc:
+            err = str(exc)
+    else:
+        err = "yt-dlp executable not found in PATH"
+
+    send_message(
+        {
+            "type": "pong",
+            "ytdlp_version": version,
+            "ffmpeg": bool(ffmpeg_path),
+            "ytdlp_error": err,
+        }
+    )
+
+
+def extract_mp3_from_video(video_path):
+    if not video_path or not os.path.exists(video_path):
+        return False, "Downloaded video file not found for MP3 extraction"
+
+    mp3_path = os.path.splitext(video_path)[0] + ".mp3"
+    ffmpeg_cmd = [
+        "ffmpeg",
+        "-y",
+        "-i",
+        video_path,
+        "-vn",
+        "-codec:a",
+        "libmp3lame",
+        "-q:a",
+        "2",
+        mp3_path,
+    ]
+    try:
+        res = subprocess.run(
+            ffmpeg_cmd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if res.returncode != 0:
+            err_tail = (res.stderr or "").strip().splitlines()
+            return False, err_tail[-1] if err_tail else f"ffmpeg exited with code {res.returncode}"
+        return True, mp3_path
+    except FileNotFoundError:
+        return False, "Video downloaded, but ffmpeg is not installed in PATH for MP3 extraction"
+    except Exception as exc:
+        return False, str(exc)
+
+
+def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_limit="", extract_mp3=False):
+    global _active_proc, _active_id, _cancel_requested
+
+    try:
+        cmd, expanded_dir = build_ytdlp_cmd(
+            url,
+            output_dir,
+            fmt,
+            use_browser_cookies=use_browser_cookies,
+            rate_limit=rate_limit,
+            extract_mp3=extract_mp3,
+        )
+        os.makedirs(expanded_dir, exist_ok=True)
+    except Exception as exc:
+        log_debug(f"[{item_id}] dir error: {exc}")
+        send_message({"type": "error", "id": item_id, "error": str(exc)})
+        return
+
+    log_debug(f"[{item_id}] starting: {' '.join(cmd)}")
+    send_message({"type": "progress", "id": item_id, "statusLine": f"Starting yt-dlp -> {expanded_dir}"})
+
+    try:
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            env=env,
+        )
+    except FileNotFoundError:
+        send_message({"type": "error", "id": item_id, "error": "yt-dlp not found in PATH"})
+        return
+    except Exception as exc:
+        send_message({"type": "error", "id": item_id, "error": str(exc)})
+        return
+
+    with _proc_lock:
+        _active_proc = proc
+        _active_id = item_id
+        _cancel_requested = False
+
+    last_filename = None
+    final_filepath = None
+    last_lines = []
+    stream_error = None
+
+    try:
+        assert proc.stdout is not None
+        while True:
+            line = proc.stdout.readline()
+            if not line:
+                break
+            stripped = line.strip()
+            if not stripped:
+                continue
+
+            if stripped.startswith(FILEPATH_MARKER):
+                final_filepath = stripped[len(FILEPATH_MARKER) :].strip()
+                last_filename = os.path.basename(final_filepath)
+                continue
+
+            last_lines.append(stripped)
+            if len(last_lines) > 10:
+                last_lines.pop(0)
+
+            parsed = parse_progress_line(stripped)
+            if not parsed:
+                send_message({"type": "progress", "id": item_id, "statusLine": stripped[:160]})
+                continue
+
+            if parsed["kind"] == "filename":
+                last_filename = parsed["filename"]
+                send_message({
+                    "type": "progress",
+                    "id": item_id,
+                    "filename": last_filename,
+                    "statusLine": stripped[:160],
+                })
+            elif parsed["kind"] == "progress":
+                payload = {
+                    "type": "progress",
+                    "id": item_id,
+                    "percent": parsed["percent"],
+                    "speed": parsed["speed"],
+                    "eta": parsed["eta"],
+                    "statusLine": "",
+                }
+                if last_filename:
+                    payload["filename"] = last_filename
+                send_message(payload)
+
+        rc = proc.wait()
+    except Exception as exc:
+        stream_error = str(exc)
+        rc = -1
+    finally:
+        with _proc_lock:
+            was_cancelled = _cancel_requested
+            _active_proc = None
+            _active_id = None
+            _cancel_requested = False
+
+    if was_cancelled:
+        log_debug(f"[{item_id}] cancelled")
+        send_message({"type": "cancelled", "id": item_id})
+    elif stream_error:
+        log_debug(f"[{item_id}] stream_error: {stream_error}")
+        send_message({"type": "error", "id": item_id, "error": stream_error})
+    elif rc == 0:
+        if extract_mp3 and fmt != "audio":
+            video_path = final_filepath or (os.path.join(expanded_dir, last_filename) if last_filename else None)
+            send_message({"type": "progress", "id": item_id, "percent": 100, "statusLine": "Extracting MP3 audio..."})
+            ok, mp3_or_err = extract_mp3_from_video(video_path)
+            if not ok:
+                log_debug(f"[{item_id}] mp3 extract failed: {mp3_or_err}")
+                send_message({"type": "error", "id": item_id, "error": mp3_or_err})
+                return
+
+        log_debug(f"[{item_id}] completed")
+        payload = {"type": "completed", "id": item_id}
+        if last_filename:
+            payload["filename"] = last_filename
+        send_message(payload)
+    else:
+        err_lines = [l for l in last_lines if "ERROR:" in l or "WARNING:" in l]
+        err_detail = "\n".join(err_lines[-3:]) if err_lines else (last_lines[-1] if last_lines else f"yt-dlp exited with code {rc}")
+        log_debug(f"[{item_id}] failed rc={rc}: {err_detail}")
+        send_message({"type": "error", "id": item_id, "error": err_detail})
+
+
+def parse_playlist_json(data):
+    playlist_title = (data.get("title") or "").strip()
+    entries = []
+    for entry in data.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        title = (entry.get("title") or "").strip()
+        if title in ("[Private video]", "[Deleted video]"):
+            continue
+        vid_id = entry.get("id")
+        raw_url = entry.get("webpage_url") or entry.get("url") or ""
+        if raw_url and not raw_url.startswith("http") and vid_id:
+            raw_url = f"https://www.youtube.com/watch?v={vid_id}"
+        elif not raw_url and vid_id:
+            raw_url = f"https://www.youtube.com/watch?v={vid_id}"
+        if not raw_url:
+            continue
+        entries.append(
+            {
+                "url": raw_url,
+                "title": title or vid_id or raw_url,
+            }
+        )
+    return playlist_title, entries
+
+
+def handle_expand_playlist(request_id, url, use_browser_cookies=False):
+    cmd = [
+        "yt-dlp",
+        "--flat-playlist",
+        "--dump-single-json",
+        "--no-warnings",
+    ]
+    if use_browser_cookies:
+        cmd.extend(["--cookies-from-browser", "firefox"])
+    cmd.append(normalize_ytdlp_url(url))
+
+    try:
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        res = subprocess.run(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            env=env,
+        )
+        if res.returncode != 0:
+            err_lines = (res.stderr or res.stdout or "").strip().splitlines()
+            err_msg = err_lines[-1] if err_lines else f"yt-dlp exited with code {res.returncode}"
+            send_message({"type": "playlistError", "requestId": request_id, "error": err_msg})
+            return
+
+        data = json.loads(res.stdout)
+        playlist_title, entries = parse_playlist_json(data)
+        send_message(
+            {
+                "type": "playlistExpanded",
+                "requestId": request_id,
+                "title": playlist_title,
+                "entries": entries,
+            }
+        )
+    except Exception as exc:
+        send_message({"type": "playlistError", "requestId": request_id, "error": str(exc)})
+
+
+def handle_cancel(item_id):
+    global _cancel_requested
+    with _proc_lock:
+        if _active_proc is not None and (_active_id == item_id or item_id is None):
+            _cancel_requested = True
+            try:
+                _active_proc.terminate()
+            except Exception:
+                pass
+
+
+def main():
+    if sys.platform == "win32":
+        import msvcrt
+
+        msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+        msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+
+    while True:
+        msg = read_message()
+        if msg is None:
+            break
+
+        msg_type = msg.get("type")
+        if msg_type == "ping":
+            handle_ping()
+        elif msg_type == "download":
+            t = threading.Thread(
+                target=run_download,
+                args=(
+                    msg.get("id"),
+                    msg.get("url"),
+                    msg.get("outputDir", "~/Downloads/dlv"),
+                    msg.get("format", "best"),
+                    bool(msg.get("useBrowserCookies", False)),
+                    msg.get("rateLimit", ""),
+                    bool(msg.get("extractMp3", False)),
+                ),
+                daemon=True,
+            )
+            t.start()
+        elif msg_type == "expandPlaylist":
+            t = threading.Thread(
+                target=handle_expand_playlist,
+                args=(
+                    msg.get("requestId"),
+                    msg.get("url"),
+                    bool(msg.get("useBrowserCookies", False)),
+                ),
+                daemon=True,
+            )
+            t.start()
+        elif msg_type == "cancel":
+            handle_cancel(msg.get("id"))
+
+
+if __name__ == "__main__":
+    main()

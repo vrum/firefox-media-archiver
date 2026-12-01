@@ -1,0 +1,98 @@
+import io
+import json
+import os
+import struct
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "native-host"))
+import dlv_host  # noqa: E402
+
+
+class TestDlvHost(unittest.TestCase):
+    def test_parse_progress_line(self):
+        line = "[download]  45.2% of ~ 12.34MiB at  2.15MiB/s ETA 00:04"
+        parsed = dlv_host.parse_progress_line(line)
+        self.assertEqual(
+            parsed,
+            {
+                "kind": "progress",
+                "percent": 45.2,
+                "speed": "2.15MiB/s",
+                "eta": "00:04",
+            },
+        )
+
+    def test_parse_destination_and_merger(self):
+        dest = dlv_host.parse_progress_line("[download] Destination: /tmp/My Video [abc].mp4")
+        self.assertEqual(dest, {"kind": "filename", "filename": "My Video [abc].mp4"})
+
+        merger = dlv_host.parse_progress_line('[Merger] Merging formats into "/tmp/Final [abc].mkv"')
+        self.assertEqual(merger, {"kind": "filename", "filename": "Final [abc].mkv"})
+
+    def test_build_ytdlp_cmd_presets(self):
+        cmd, out_dir = dlv_host.build_ytdlp_cmd("https://example.com/v", "~/Downloads/dlv", "720p")
+        self.assertTrue(out_dir.endswith("/Downloads/dlv"))
+        self.assertIn("-f", cmd)
+        self.assertIn("bv*[height<=720]+(ba[format_note*=original]/ba[language^=en]/ba)/bv*[height<=720]+ba/b[height<=720]/b", cmd)
+
+        audio_cmd, _ = dlv_host.build_ytdlp_cmd(
+            "https://example.com/v", "/tmp/out", "audio", use_browser_cookies=True, rate_limit="2M"
+        )
+        self.assertIn("-x", audio_cmd)
+        self.assertIn("mp3", audio_cmd)
+        self.assertIn("--cookies-from-browser", audio_cmd)
+        self.assertIn("firefox", audio_cmd)
+        self.assertIn("--limit-rate", audio_cmd)
+        self.assertIn("2M", audio_cmd)
+
+        reddit_cmd, _ = dlv_host.build_ytdlp_cmd("https://old.reddit.com/r/test/comments/abc/title/", "/tmp/out")
+        self.assertEqual(reddit_cmd[-1], "https://www.reddit.com/r/test/comments/abc/title/")
+
+        mp3_cmd, _ = dlv_host.build_ytdlp_cmd("https://example.com/v", "/tmp/out", "best", extract_mp3=True)
+        self.assertIn("--no-simulate", mp3_cmd)
+        self.assertIn("--print", mp3_cmd)
+
+    def test_parse_playlist_json(self):
+        title, entries = dlv_host.parse_playlist_json(
+            {
+                "title": "My Playlist",
+                "entries": [
+                    {"id": "vid1", "title": "First Video", "url": "vid1"},
+                    {"id": "vid2", "title": "[Private video]", "url": "vid2"},
+                    {"id": "vid3", "title": "Third Video", "webpage_url": "https://www.youtube.com/watch?v=vid3"},
+                ],
+            }
+        )
+        self.assertEqual(title, "My Playlist")
+        self.assertEqual(
+            entries,
+            [
+                {"url": "https://www.youtube.com/watch?v=vid1", "title": "First Video"},
+                {"url": "https://www.youtube.com/watch?v=vid3", "title": "Third Video"},
+            ],
+        )
+
+    def test_native_messaging_ping_roundtrip(self):
+        host_path = os.path.join(os.path.dirname(__file__), "..", "native-host", "dlv_host.py")
+        req = json.dumps({"type": "ping"}).encode("utf-8")
+        framed_in = struct.pack("<I", len(req)) + req
+
+        proc = subprocess.run(
+            [sys.executable, host_path],
+            input=framed_in,
+            capture_output=True,
+            timeout=10,
+            check=True,
+        )
+        self.assertGreaterEqual(len(proc.stdout), 4)
+        resp_len = struct.unpack("<I", proc.stdout[:4])[0]
+        resp = json.loads(proc.stdout[4 : 4 + resp_len].decode("utf-8"))
+        self.assertEqual(resp["type"], "pong")
+        self.assertIsNotNone(resp["ytdlp_version"])
+        self.assertTrue(resp["ffmpeg"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DLV Media Downloader</title>
+  <link rel="stylesheet" href="sidebar.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <img src="../icons/icon.svg" alt="" class="brand-icon" />
+        <span class="brand-title">DLV</span>
+      </div>
+      <button id="nativeStatusBtn" class="status-pill status-offline" title="Click to check yt-dlp native host">
+        <span class="dot"></span>
+        <span id="nativeStatusText">yt-dlp: checking...</span>
+      </button>
+    </div>
+
+    <div class="page-actions">
+      <button id="downloadPageBtn" class="btn btn-primary btn-grow" title="Enqueue current page URL using yt-dlp">
+        Download Page (yt-dlp)
+      </button>
+      <button id="downloadPageMp3Btn" class="btn btn-secondary" title="Download page video and also extract MP3 audio (keeps video)">
+        + MP3
+      </button>
+      <button id="rescanBtn" class="btn btn-secondary" title="Rescan current page for media">
+        Rescan
+      </button>
+    </div>
+
+    <div id="playlistActions" class="page-actions" hidden>
+      <button id="queuePlaylistBtn" class="btn btn-accent btn-grow" title="Expand and queue all videos in this YouTube playlist">
+        Queue Playlist (yt-dlp)
+      </button>
+      <button id="queuePlaylistMp3Btn" class="btn btn-secondary" title="Queue entire playlist and extract MP3 audio for each video">
+        + MP3
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="media" role="tab">
+      Media <span id="mediaCountBadge" class="badge">0</span>
+    </button>
+    <button class="tab" data-tab="queue" role="tab">
+      Queue <span id="queueCountBadge" class="badge">0</span>
+    </button>
+    <button class="tab tab-icon" data-tab="settings" role="tab" title="Settings">
+      Settings
+    </button>
+  </nav>
+
+  <!-- MEDIA TAB -->
+  <main id="tab-media" class="tab-panel active">
+    <div class="toolbar">
+      <div class="filter-pills" id="kindFilters">
+        <button class="pill active" data-kind="all">All</button>
+        <button class="pill" data-kind="video">Video</button>
+        <button class="pill" data-kind="audio">Audio</button>
+        <button class="pill" data-kind="image">Image</button>
+      </div>
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="Filter by name or URL..." />
+        <select id="minVideoSizeSelect" class="select-sm" title="Minimum size for video/audio files">
+          <option value="0">Any size</option>
+          <option value="262144" selected>&gt; 250 KB</option>
+          <option value="1048576">&gt; 1 MB</option>
+          <option value="5242880">&gt; 5 MB</option>
+        </select>
+        <label class="checkbox-inline" title="Hide small icons, thumbnails, and tiny reaction clips">
+          <input id="hideTinyCheckbox" type="checkbox" checked />
+          <span>Hide tiny</span>
+        </label>
+      </div>
+      <div class="bulk-row">
+        <span id="pageTitleLabel" class="page-title" title="">Scanning...</span>
+        <button id="downloadAllBtn" class="btn btn-accent btn-sm" disabled>
+          Download All (0)
+        </button>
+      </div>
+    </div>
+
+    <div id="mediaList" class="list"></div>
+  </main>
+
+  <!-- QUEUE TAB -->
+  <main id="tab-queue" class="tab-panel">
+    <div class="toolbar queue-toolbar">
+      <button id="pauseBtn" class="btn btn-secondary btn-sm">Pause</button>
+      <button id="retryFailedBtn" class="btn btn-secondary btn-sm">Retry Failed</button>
+      <button id="clearCompletedBtn" class="btn btn-secondary btn-sm">Clear Done</button>
+      <button id="clearAllBtn" class="btn btn-danger btn-sm">Clear All</button>
+    </div>
+    <div id="pauseReasonBanner" class="pause-banner" hidden></div>
+    <div id="cooldownBanner" class="cooldown-banner" hidden></div>
+    <div id="queueList" class="list"></div>
+  </main>
+
+  <!-- SETTINGS TAB -->
+  <main id="tab-settings" class="tab-panel">
+    <form id="settingsForm" class="settings-form">
+      <div class="field">
+        <label for="ytdlpDirInput">yt-dlp Output Directory</label>
+        <input id="ytdlpDirInput" type="text" placeholder="~/Downloads/dlv" />
+        <small>Used when downloading pages or streams via yt-dlp.</small>
+      </div>
+
+      <div class="field">
+        <label for="ytdlpFormatSelect">yt-dlp Quality Preset</label>
+        <select id="ytdlpFormatSelect">
+          <option value="best">Best available (video + audio)</option>
+          <option value="1080p">Up to 1080p</option>
+          <option value="720p">Up to 720p</option>
+          <option value="480p">Up to 480p</option>
+          <option value="audio">Audio only (best audio)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="ytdlpRateLimitSelect">yt-dlp Speed Limit</label>
+        <select id="ytdlpRateLimitSelect">
+          <option value="">Unlimited</option>
+          <option value="5M">5 MB/s</option>
+          <option value="2M">2 MB/s</option>
+          <option value="1M">1 MB/s</option>
+          <option value="500K">500 KB/s</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="delayBetweenDownloadsSelect">Delay Between Downloads</label>
+        <select id="delayBetweenDownloadsSelect">
+          <option value="0">0 seconds (no delay)</option>
+          <option value="3">3 seconds</option>
+          <option value="5">5 seconds (default)</option>
+          <option value="10">10 seconds</option>
+          <option value="15">15 seconds</option>
+          <option value="30">30 seconds</option>
+        </select>
+        <small>Respectful pause between queued downloads (e.g. for playlists).</small>
+      </div>
+
+      <div class="field">
+        <label for="directSubfolderInput">Direct Download Subfolder</label>
+        <input id="directSubfolderInput" type="text" placeholder="dlv" />
+        <small>Subfolder inside Firefox's default Downloads folder (leave empty for root).</small>
+      </div>
+
+      <label class="checkbox-field">
+        <input id="autoResumeCheckbox" type="checkbox" />
+        <span>Auto-resume interrupted downloads on browser startup</span>
+      </label>
+
+      <label class="checkbox-field">
+        <input id="useBrowserCookiesCheckbox" type="checkbox" />
+        <span>Use Firefox logged-in session for yt-dlp (<code>--cookies-from-browser firefox</code>)</span>
+      </label>
+
+      <div class="settings-actions">
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+        <span id="settingsSavedMsg" class="saved-msg"></span>
+      </div>
+
+      <div id="nativeHelpBox" class="help-box">
+        <strong>Native Host Setup (for yt-dlp)</strong>
+        <p>Direct image and video downloads work out of the box. For YouTube, HLS streams, and 1000+ sites via <code>yt-dlp</code>, run <code>./native-host/install.sh</code> from the project folder and click the status pill above.</p>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="sidebar.js"></script>
+</body>
+</html>
