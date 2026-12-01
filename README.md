@@ -1,146 +1,93 @@
 # Media Archiver
 
-A lightweight Firefox extension + `yt-dlp` native messaging host for archiving videos, playlists, audio, and images from web pages with a persistent download queue in the sidebar.
-
-## Features
-
-- **Sidebar Media Browser**: Scans the active tab (DOM + network requests) for videos, audio, HLS/DASH streams, and images, including MSE players, Facebook feed videos, and `old.reddit.com` `v.redd.it` posts.
-- **Individual & Bulk Enqueue**: Download single items or click **Download All** for all currently filtered media on the page.
-- **Download Page & Playlists via `yt-dlp`**: Click **Download Page (yt-dlp)** for a single video, or **Queue Playlist (yt-dlp)** when viewing a YouTube playlist (saving files into a subfolder named after the playlist).
-- **Download Video + Extract MP3 (`+ MP3`)**: Download and keep the video file, then extract an `.mp3` alongside it using `ffmpeg`.
-- **Respectful Persistent Serial Queue**: Downloads run 1 at a time with a configurable delay between downloads (default `5s`), persist across Firefox restarts via `browser.storage.local`, and automatically pause after 3 consecutive failures from the same source site.
-- **One-Click Tool Management**: Download or update standalone `yt-dlp` and `deno` binaries directly from **Settings → Tools & Updates**, with automatic update prompts when `yt-dlp` reports solver/version errors.
-- **Failure Diagnostics**: Click any failed Queue card to inspect and copy the exact command and output log.
+A simple, respectful Firefox sidebar extension for archiving videos, playlists, audio, and images from web pages—powered by browser downloads and `yt-dlp`.
 
 ---
 
-## Architecture
+## Quick Start (For Users)
 
-- `extension/` — Firefox WebExtension (Manifest V2, zero build step, ES modules).
-- `native-host/` — Python 3 native messaging bridge (`dlv_host.py`) with Windows/Linux installers and PyInstaller build scripts for standalone packaging.
-- `tests/` — Node and Python unit tests.
+> **Note:** Direct image and plain video file downloads work immediately after Step 1. Steps 2 and 3 enable `yt-dlp` support (YouTube, playlists, Facebook, Reddit, `+ MP3` audio extraction, etc.).
 
----
+### Step 1: Install the Firefox Extension
+- **From Firefox Add-ons (AMO):** Install **Media Archiver** directly from Mozilla's add-on store *(if published)*.
+- **From GitHub Releases (Signed `.xpi`):** Download the Mozilla-signed `.xpi` file from Releases and drag-and-drop it into Firefox. *(Release Firefox requires extensions to be signed by Mozilla; unsigned `.zip`/`.xpi` files can only be loaded temporarily via `about:debugging`.)*
+- **From Source (Temporary Add-on):** Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on...** → select `extension/manifest.json`.
 
-## Prerequisites
+### Step 2: Install the Companion Host (`dlv_host`)
 
-- **Mozilla Firefox** (109.0 or newer).
-- **For `yt-dlp` support (optional — direct image/video file downloads work without it):**
-  - **Python 3** (in `PATH`, unless using a PyInstaller-built `dlv_host` binary)
-  - **`yt-dlp`**, **`deno`**, and **`ffmpeg`** (can be installed via `winget` / package manager, or downloaded in one click from **Settings → Tools & Updates** once the native host is registered; `ffmpeg` is required for merging separate streams and `+ MP3` extraction)
+Firefox extensions run in a sandbox and cannot launch external programs directly, so a small local helper (`dlv_host`) bridges the extension to `yt-dlp`, `deno`, and `ffmpeg`.
 
----
+- **Windows:**
+  - If using a prebuilt release (`dlv_host.exe`), download it from Releases and run `.\native-host\install.ps1` (or run the Windows installer if provided)—**no Python required**.
+  - If running from source with Python 3 installed:
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File .\native-host\install.ps1
+    ```
+    *(Keep the repo folder in place after running `install.ps1`, or re-run it if you move the folder.)*
+- **Linux & macOS:**
+  - Python 3 is normally already installed. Run:
+    ```bash
+    ./native-host/install.sh
+    ```
+    This auto-detects `~/.mozilla/native-messaging-hosts/` (Linux) or `~/Library/Application Support/Mozilla/NativeMessagingHosts/` (macOS).
 
-## Windows Installation
+### Step 3: Download `yt-dlp`, `Deno`, and `FFmpeg`
+1. Click the **Media Archiver** icon in the Firefox toolbar to open the sidebar.
+2. Check the top-right status pill—it should turn green once connected to `dlv_host`.
+3. Open the **Settings** tab → **Tools & Updates** and click:
+   - **Download yt-dlp** (required for sites/playlists)
+   - **Download Deno** (required for YouTube JS challenges)
+   - **Download FFmpeg** (required for merging HD streams and `+ MP3` extraction)
 
-### 1. Install Prerequisites (optional if downloading tools from Settings)
-
-```powershell
-winget install Python.Python.3.12
-winget install yt-dlp.yt-dlp
-winget install DenoLand.Deno
-winget install Gyan.FFmpeg
-```
-
-Restart your terminal (and Firefox, if open) so `PATH` updates take effect.
-
-### 2. (Optional) Build Standalone Native Host with PyInstaller
-
-To run `dlv_host` without requiring Python on the target machine:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\native-host\build_exe.ps1
-```
-
-This produces `native-host\dist\dlv_host.exe`.
-
-### 3. Register the Native Messaging Host
-
-From the repository root, run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\native-host\install.ps1
-```
-
-This writes `%LOCALAPPDATA%\dlv_host\dlv_host.json` (registering `dlv_host.exe` if built, otherwise `dlv_host.bat`) and sets `HKCU:\Software\Mozilla\NativeMessagingHosts\dlv_host` for extension ID `dlv@local.extension`.
-
-> **Note:** Do not move or delete the repository folder after running `install.ps1`, as the native messaging manifest points to its path. If you move it, re-run `install.ps1`.
-
-### 4. Load the Extension in Firefox
-
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and select `extension\manifest.json`.
-3. Click the **Media Archiver** toolbar icon (or View → Sidebar → **Media Archiver**).
-4. Verify the top-right status pill shows **`yt-dlp <version>`** with a green dot (if `yt-dlp` isn't installed yet, open **Settings → Tools & Updates** and click **Download yt-dlp** and **Download Deno**).
-
-> **Permanent Installation:** Release Firefox unloads temporary add-ons on restart (your queue/settings in `browser.storage.local` are preserved). For permanent installation, zip the *contents* of `extension/` (with `manifest.json` at the zip root) and submit it on [addons.mozilla.org](https://addons.mozilla.org/) as **Unlisted (Self-Distributed)** to obtain a signed `.xpi`, or use Firefox Developer Edition / Nightly with `xpinstall.signatures.required` set to `false` in `about:config`.
+*(If you already have `yt-dlp`, `deno`, and `ffmpeg` installed on your system `PATH`, Media Archiver will detect and use them automatically.)*
 
 ---
 
-## Linux & macOS Installation
-
-Python 3 is normally preinstalled or available on Linux and macOS, so no PyInstaller build is needed (though `./native-host/build.sh` is available if desired).
-
-1. Ensure `python3` is installed (and optionally `yt-dlp`, `ffmpeg`, `deno`, or use **Download yt-dlp** / **Download Deno** / **Download FFmpeg** in **Settings → Tools & Updates** after registering the host).
-2. Register the native messaging host (auto-detects `~/.mozilla/native-messaging-hosts/` on Linux and `~/Library/Application Support/Mozilla/NativeMessagingHosts/` on macOS):
-   ```bash
-   ./native-host/install.sh
-   ```
-3. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on...**, and select `extension/manifest.json`.
-
----
-
-## Usage
+## Features & Usage
 
 - **Media Tab**:
-  - Filter by **All**, **Video**, **Audio**, or **Image**, search by name/URL, set minimum video/audio file size (`> 250 KB` default), or toggle **Hide tiny** to filter out small icons and reaction clips.
-  - Click **Download** on any item, **`+ MP3`** on a video to also extract an MP3 while keeping the video, or **Download All (N)** to enqueue everything currently shown.
-  - Click **Rescan** if media loaded dynamically after the page finished loading.
+  - Scans the active tab (DOM + network requests) for videos, audio, HLS/DASH streams, and images, including MSE players, Facebook feed videos, and `old.reddit.com` `v.redd.it` posts.
+  - Filter by **All**, **Video**, **Audio**, or **Image**, search by name/URL, set minimum video/audio size (`> 250 KB` default), or toggle **Hide tiny** to hide small icons and reaction clips.
+  - Click **Download** on any item, **`+ MP3`** on a video to also extract an MP3 while keeping the video, or **Download All (N)** to enqueue everything shown.
 - **Download Page / Queue Playlist (`yt-dlp`)**:
-  - **Download Page (yt-dlp)** (and **`+ MP3`**) enqueues the current tab's URL via `yt-dlp`.
-  - When a YouTube `list=` parameter is detected, **Queue Playlist (yt-dlp)** (and **`+ MP3`**) appears to expand and queue each video in the playlist individually, saving files into a subfolder named after the playlist inside your `yt-dlp` output directory.
+  - **Download Page (yt-dlp)** (and **`+ MP3`**) downloads the current tab's video.
+  - When a YouTube `list=` parameter is detected, **Queue Playlist (yt-dlp)** (and **`+ MP3`**) appears to expand and queue each video into a subfolder named after the playlist.
 - **Queue Tab**:
-  - Monitor progress, speed, ETA, and live `yt-dlp` status lines.
+  - Downloads run **1 at a time** with a configurable respectful delay (`5s` default) and persist across Firefox restarts.
+  - Automatically pauses if 3 consecutive downloads from the same site fail.
+  - Click any failed card to inspect and copy the exact command and full output log.
   - Use **Pause/Resume**, **Retry Failed**, **Clear Done**, **Clear All**, **Cancel**, **Retry**, and **Remove**.
-  - Click any failed card to view and copy the exact `yt-dlp` command and full output log.
-  - Automatically pauses if 3 consecutive downloads from the same source website fail.
 - **Settings Tab**:
-  - Configure the `yt-dlp` output directory (default `~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads (`5s` default), optional **Deno Path** (`--js-runtimes deno:<path>`), direct download subfolder (`dlv`), Firefox cookies (`--cookies-from-browser firefox`), and startup auto-resume.
-  - Download standalone `yt-dlp`, `deno`, and `ffmpeg` (`yt-dlp/FFmpeg-Builds`) binaries or run updates (`yt-dlp -U` / `yt-dlp --update-to nightly` / `deno upgrade`) directly from **Tools & Updates**.
+  - Configure output directory (`~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads, optional Deno path, direct download subfolder (`dlv`), Firefox logged-in session cookies (`--cookies-from-browser firefox`), and startup auto-resume.
+  - Update `yt-dlp` (stable/nightly) or `deno` anytime from **Tools & Updates**.
 
 ---
 
-## Running Tests
+## Developer Guide
 
+### Architecture
+- `extension/` — Firefox WebExtension (Manifest V2, zero build step, ES modules).
+- `native-host/` — Python 3 native messaging bridge (`dlv_host.py`), installers, and PyInstaller build scripts.
+- `tests/` — Node and Python unit tests.
+
+### Running Tests
 ```bash
 node --test tests/test_queue.mjs
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
----
+### Manual Build Instructions
 
-## Manual Build Instructions
+#### 1. Package the Firefox Extension (`.zip` / `.xpi`)
+Zip the **contents** of `extension/` so `manifest.json` is at the archive root:
 
-### 1. Package the Firefox Extension (`.zip` / `.xpi`)
+- **Linux / macOS:** `cd extension && zip -r ../media-archiver.zip .`
+- **Windows (PowerShell):** `Compress-Archive -Path .\extension\* -DestinationPath .\media-archiver.zip -Force`
 
-The extension uses plain ES modules with no bundler or build step required. To package it for distribution or AMO upload, zip the **contents** of `extension/` so `manifest.json` is at the archive root:
+To distribute an `.xpi` on GitHub Releases for standard release Firefox, submit `media-archiver.zip` on [addons.mozilla.org](https://addons.mozilla.org/) as **Unlisted (Self-Distributed)** to get a Mozilla-signed `.xpi`.
 
-**Linux / macOS:**
-```bash
-cd extension
-zip -r ../media-archiver.zip .
-```
-
-**Windows (PowerShell):**
-```powershell
-Compress-Archive -Path .\extension\* -DestinationPath .\media-archiver.zip -Force
-```
-
-*(Alternatively, with Mozilla's `web-ext` CLI: `npx web-ext build -s extension -a dist`.)*
-
-### 2. Build the Standalone Native Host (`dlv_host`)
-
-You can run the helper scripts (`.\native-host\build_exe.ps1` on Windows or `./native-host/build.sh` on Linux), or invoke PyInstaller manually from `native-host/`:
+#### 2. Build Standalone Native Host (`dlv_host`) with PyInstaller
+Run `.\native-host\build_exe.ps1` (Windows) or `./native-host/build.sh` (Linux), or manually from `native-host/`:
 
 ```bash
 cd native-host
@@ -149,8 +96,6 @@ pyinstaller --onefile --console --clean --name dlv_host dlv_host.py
 ```
 
 > **Important:** Keep `--console` (do **not** use `--noconsole` / `--windowed`), because Firefox native messaging communicates with `dlv_host` over `stdin`/`stdout` pipes.
-
-The output binary is created at `native-host/dist/dlv_host.exe` (Windows) or `native-host/dist/dlv_host` (Linux). Run `.\native-host\install.ps1` or `./native-host/install.sh` afterward to register it with Firefox.
 
 ---
 
