@@ -70,6 +70,8 @@ const settingsSavedMsg = document.getElementById("settingsSavedMsg");
 const updateYtdlpBtn = document.getElementById("updateYtdlpBtn");
 const updateYtdlpNightlyBtn = document.getElementById("updateYtdlpNightlyBtn");
 const updateDenoBtn = document.getElementById("updateDenoBtn");
+const installYtdlpBtn = document.getElementById("installYtdlpBtn");
+const installDenoBtn = document.getElementById("installDenoBtn");
 const toolUpdateOutput = document.getElementById("toolUpdateOutput");
 
 // --- Helpers ---
@@ -678,41 +680,48 @@ settingsForm.addEventListener("submit", async (e) => {
   }, 2000);
 });
 
-async function runToolUpdate(target, channel = "stable", triggerBtn = null) {
+async function runToolAction(msgType, target, channel = "stable", triggerBtn = null) {
   const btns = [
     promptUpdateYtdlpBtn,
     promptUpdateNightlyBtn,
+    installYtdlpBtn,
+    installDenoBtn,
     updateYtdlpBtn,
     updateYtdlpNightlyBtn,
     updateDenoBtn,
   ];
   for (const b of btns) b.disabled = true;
   const origLabel = triggerBtn ? triggerBtn.textContent : "";
-  if (triggerBtn) triggerBtn.textContent = "Updating...";
+  if (triggerBtn) triggerBtn.textContent = msgType === "installTool" ? "Downloading..." : "Updating...";
 
   toolUpdateOutput.hidden = false;
-  toolUpdateOutput.textContent = `Running ${target} update (${channel})...`;
+  toolUpdateOutput.textContent =
+    msgType === "installTool"
+      ? `Downloading ${target} from GitHub Releases...`
+      : `Running ${target} update (${channel})...`;
 
   try {
-    const res = await browser.runtime.sendMessage({ type: "updateTool", target, channel });
-    toolUpdateOutput.textContent = res.output || (res.ok ? "Updated!" : "Update failed");
+    const res = await browser.runtime.sendMessage({ type: msgType, target, channel });
+    toolUpdateOutput.textContent = res.output || (res.ok ? "Done!" : "Operation failed");
   } catch (err) {
-    toolUpdateOutput.textContent = err.message || "Update failed";
+    toolUpdateOutput.textContent = err.message || "Operation failed";
   } finally {
     if (triggerBtn) triggerBtn.textContent = origLabel;
     for (const b of btns) b.disabled = false;
   }
 }
 
-promptUpdateYtdlpBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "stable", promptUpdateYtdlpBtn));
-promptUpdateNightlyBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "nightly", promptUpdateNightlyBtn));
+promptUpdateYtdlpBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "stable", promptUpdateYtdlpBtn));
+promptUpdateNightlyBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "nightly", promptUpdateNightlyBtn));
 dismissUpdatePromptBtn.addEventListener("click", () => {
   browser.runtime.sendMessage({ type: "dismissUpdatePrompt" });
 });
 
-updateYtdlpBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "stable", updateYtdlpBtn));
-updateYtdlpNightlyBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "nightly", updateYtdlpNightlyBtn));
-updateDenoBtn.addEventListener("click", () => runToolUpdate("deno", "stable", updateDenoBtn));
+installYtdlpBtn.addEventListener("click", () => runToolAction("installTool", "yt-dlp", "stable", installYtdlpBtn));
+installDenoBtn.addEventListener("click", () => runToolAction("installTool", "deno", "stable", installDenoBtn));
+updateYtdlpBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "stable", updateYtdlpBtn));
+updateYtdlpNightlyBtn.addEventListener("click", () => runToolAction("updateTool", "yt-dlp", "nightly", updateYtdlpNightlyBtn));
+updateDenoBtn.addEventListener("click", () => runToolAction("updateTool", "deno", "stable", updateDenoBtn));
 
 // Live updates from background
 browser.runtime.onMessage.addListener((msg) => {

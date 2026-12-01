@@ -7,6 +7,7 @@ Bridges extension download requests to yt-dlp with real-time progress and cancel
 import glob
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -15,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.request
+import zipfile
 
 LOG_PATH = os.path.join(tempfile.gettempdir(), "dlv_host.log")
 
@@ -95,15 +98,70 @@ def normalize_ytdlp_url(url):
 FILEPATH_MARKER = "__DLV_FILEPATH__:"
 
 
+def get_tools_dir():
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "dlv_host", "bin")
+    return os.path.join(os.path.expanduser("~"), ".local", "share", "dlv", "bin")
+
+
+def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
+    arch = (machine or platform.machine() or "x86_64").lower()
+    is_arm = "arm" in arch or "aarch64" in arch
+
+    if target == "yt-dlp":
+        if platform_name == "win32":
+            return {
+                "url": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",
+                "archive": "none",
+                "binary": "yt-dlp.exe",
+            }
+        filename = "yt-dlp_linux_aarch64" if is_arm else "yt-dlp_linux"
+        return {
+            "url": f"https://github.com/yt-dlp/yt-dlp/releases/latest/download/{filename}",
+            "archive": "none",
+            "binary": "yt-dlp",
+        }
+
+    if target == "deno":
+        if platform_name == "win32":
+            return {
+                "url": "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip",
+                "archive": "zip",
+                "binary": "deno.exe",
+            }
+        zip_name = "deno-aarch64-unknown-linux-gnu.zip" if is_arm else "deno-x86_64-unknown-linux-gnu.zip"
+        return {
+            "url": f"https://github.com/denoland/deno/releases/latest/download/{zip_name}",
+            "archive": "zip",
+            "binary": "deno",
+        }
+
+    raise ValueError(f"Unsupported tool target: {target}")
+
+
+def resolve_ytdlp_executable():
+    tools_dir = get_tools_dir()
+    exe_name = "yt-dlp.exe" if sys.platform == "win32" else "yt-dlp"
+    managed = os.path.join(tools_dir, exe_name)
+    if os.path.isfile(managed):
+        return managed
+    return shutil.which("yt-dlp") or "yt-dlp"
+
+
 def resolve_deno_executable(deno_path):
     raw = (deno_path or "").strip().strip('"')
-    if not raw:
-        return ""
-    expanded = os.path.expanduser(raw)
-    if os.path.isdir(expanded):
-        exe_name = "deno.exe" if sys.platform == "win32" else "deno"
-        return os.path.join(expanded, exe_name)
-    return expanded
+    if raw:
+        expanded = os.path.expanduser(raw)
+        if os.path.isdir(expanded):
+            exe_name = "deno.exe" if sys.platform == "win32" else "deno"
+            return os.path.join(expanded, exe_name)
+        return expanded
+    exe_name = "deno.exe" if sys.platform == "win32" else "deno"
+    managed = os.path.join(get_tools_dir(), exe_name)
+    if os.path.isfile(managed):
+        return managed
+    return ""
 
 
 def sanitize_subdir(name):
@@ -128,7 +186,7 @@ def build_ytdlp_cmd(
     if clean_subdir:
         expanded_dir = os.path.join(expanded_dir, clean_subdir)
     cmd = [
-        "yt-dlp",
+        resolve_ytdlp_executable(),
         "--newline",
         "--progress",
         "--no-playlist",
@@ -169,15 +227,17 @@ def build_ytdlp_cmd(
 
 
 def handle_ping():
-    ytdlp_path = shutil.which("yt-dlp")
+    ytdlp_path = resolve_ytdlp_executable()
+    ytdlp_exists = os.path.isfile(ytdlp_path) or bool(shutil.which(ytdlp_path))
     ffmpeg_path = shutil.which("ffmpeg")
     version = None
     err = None
 
-    if ytdlp_path:
+    if ytdlp_exists:
         try:
             res = subprocess.run(
                 [ytdlp_path, "--version"],
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -187,7 +247,7 @@ def handle_ping():
         except Exception as exc:
             err = str(exc)
     else:
-        err = "yt-dlp executable not found in PATH"
+        err = "yt-dlp executable not found in PATH or managed tools folder"
 
     send_message(
         {
@@ -195,6 +255,7 @@ def handle_ping():
             "ytdlp_version": version,
             "ffmpeg": bool(ffmpeg_path),
             "ytdlp_error": err,
+            "tools_dir": get_tools_dir(),
         }
     )
 
@@ -256,6 +317,9 @@ def format_cmd(cmd):
 def build_subprocess_env():
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
+    tools_dir = get_tools_dir()
+    if os.path.isdir(tools_dir):
+        env["PATH"] = tools_dir + os.pathsep + env.get("PATH", "")
     if sys.platform == "win32" and not shutil.which("deno", path=env.get("PATH")):
         local_app_data = os.environ.get("LOCALAPPDATA", "")
         extra_dirs = [
@@ -468,7 +532,7 @@ def parse_playlist_json(data):
 
 def handle_expand_playlist(request_id, url, use_browser_cookies=False):
     cmd = [
-        "yt-dlp",
+        resolve_ytdlp_executable(),
         "--flat-playlist",
         "--dump-single-json",
         "--no-warnings",
@@ -525,7 +589,7 @@ def handle_update_tool(request_id, target, channel="stable", deno_path=""):
             return
         cmd = [deno_exe, "upgrade"]
     else:
-        cmd = ["yt-dlp", "--update-to", "nightly"] if channel == "nightly" else ["yt-dlp", "-U"]
+        cmd = [resolve_ytdlp_executable(), "--update-to", "nightly"] if channel == "nightly" else [resolve_ytdlp_executable(), "-U"]
 
     try:
         res = subprocess.run(
@@ -556,6 +620,57 @@ def handle_update_tool(request_id, target, channel="stable", deno_path=""):
             "target": target,
             "ok": False,
             "output": str(exc),
+        })
+
+
+def handle_install_tool(request_id, target):
+    try:
+        spec = get_tool_download_spec(target)
+        tools_dir = get_tools_dir()
+        os.makedirs(tools_dir, exist_ok=True)
+        dest_path = os.path.join(tools_dir, spec["binary"])
+        tmp_dl = dest_path + ".download"
+
+        req = urllib.request.Request(spec["url"], headers={"User-Agent": "dlv-native-host/1.0"})
+        with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_dl, "wb") as out_f:
+            shutil.copyfileobj(resp, out_f)
+
+        if spec["archive"] == "zip":
+            with zipfile.ZipFile(tmp_dl, "r") as zf:
+                member = next(
+                    (name for name in zf.namelist() if os.path.basename(name) == spec["binary"]),
+                    None,
+                )
+                if not member:
+                    raise RuntimeError(f"{spec['binary']} not found inside downloaded archive")
+                tmp_bin = dest_path + ".new"
+                with zf.open(member) as src_f, open(tmp_bin, "wb") as dst_f:
+                    shutil.copyfileobj(src_f, dst_f)
+            os.remove(tmp_dl)
+            os.replace(tmp_bin, dest_path)
+        else:
+            os.replace(tmp_dl, dest_path)
+
+        if sys.platform != "win32":
+            os.chmod(dest_path, 0o755)
+
+        if target == "yt-dlp":
+            handle_ping()
+
+        send_message({
+            "type": "toolUpdated",
+            "requestId": request_id,
+            "target": target,
+            "ok": True,
+            "output": f"Installed {target} to {dest_path}",
+        })
+    except Exception as exc:
+        send_message({
+            "type": "toolUpdated",
+            "requestId": request_id,
+            "target": target,
+            "ok": False,
+            "output": f"Failed to install {target}: {exc}",
         })
 
 
@@ -621,6 +736,16 @@ def main():
                     msg.get("target", "yt-dlp"),
                     msg.get("channel", "stable"),
                     msg.get("denoPath", ""),
+                ),
+                daemon=True,
+            )
+            t.start()
+        elif msg_type == "installTool":
+            t = threading.Thread(
+                target=handle_install_tool,
+                args=(
+                    msg.get("requestId"),
+                    msg.get("target", "yt-dlp"),
                 ),
                 daemon=True,
             )

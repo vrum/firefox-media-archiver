@@ -603,6 +603,7 @@ browser.runtime.onMessage.addListener((msg) => {
       broadcastState();
       return Promise.resolve({ ok: true });
 
+    case "installTool":
     case "updateTool": {
       const port = ensureNativePort();
       if (!port) {
@@ -612,7 +613,7 @@ browser.runtime.onMessage.addListener((msg) => {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           pendingToolUpdates.delete(requestId);
-          reject(new Error("Timed out waiting for update"));
+          reject(new Error("Timed out waiting for tool operation"));
         }, 125000);
 
         pendingToolUpdates.set(requestId, {
@@ -628,7 +629,7 @@ browser.runtime.onMessage.addListener((msg) => {
 
         try {
           port.postMessage({
-            type: "updateTool",
+            type: msg.type,
             requestId,
             target: msg.target || "yt-dlp",
             channel: msg.channel || "stable",

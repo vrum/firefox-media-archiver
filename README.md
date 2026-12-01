@@ -111,7 +111,7 @@ This makes `native-host/dlv_host.py` executable and writes `~/.mozilla/native-me
   - Automatically pauses if 3 consecutive downloads from the same source website fail.
 - **Settings Tab**:
   - Configure the `yt-dlp` output directory (default `~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads (`5s` default), optional **Deno Path** (`--js-runtimes deno:<path>`), direct download subfolder (`dlv`), Firefox cookies (`--cookies-from-browser firefox`), and startup auto-resume.
-  - Update `yt-dlp` (stable or nightly) and `deno` (`deno upgrade`) directly from **Tools & Updates** (or from the prompt banner in the Queue tab when `yt-dlp` reports a solver/version issue).
+  - Download standalone `yt-dlp` and `deno` binaries directly into DLV's local bin folder (`%LOCALAPPDATA%\dlv_host\bin` on Windows, `~/.local/share/dlv/bin` on Linux), or update them (`yt-dlp -U` / `yt-dlp --update-to nightly` / `deno upgrade`) from **Settings → Tools & Updates** (or from the prompt banner in the Queue tab when `yt-dlp` reports a solver/version issue).
 
 ---
 

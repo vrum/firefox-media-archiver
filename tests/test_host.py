@@ -85,6 +85,21 @@ class TestDlvHost(unittest.TestCase):
             ],
         )
 
+    def test_get_tool_download_spec(self):
+        yt_win = dlv_host.get_tool_download_spec("yt-dlp", platform_name="win32", machine="AMD64")
+        self.assertEqual(yt_win["binary"], "yt-dlp.exe")
+        self.assertEqual(yt_win["archive"], "none")
+        self.assertTrue(yt_win["url"].endswith("/yt-dlp.exe"))
+
+        deno_win = dlv_host.get_tool_download_spec("deno", platform_name="win32", machine="AMD64")
+        self.assertEqual(deno_win["binary"], "deno.exe")
+        self.assertEqual(deno_win["archive"], "zip")
+        self.assertIn("windows-msvc.zip", deno_win["url"])
+
+        deno_lin = dlv_host.get_tool_download_spec("deno", platform_name="linux", machine="x86_64")
+        self.assertEqual(deno_lin["binary"], "deno")
+        self.assertIn("x86_64-unknown-linux-gnu.zip", deno_lin["url"])
+
     def test_needs_ytdlp_update(self):
         self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: [youtube] [jsc] Error solving 2 challenge requests"]))
         self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: Your yt-dlp version is older than 90 days!"]))
