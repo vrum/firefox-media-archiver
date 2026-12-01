@@ -724,19 +724,37 @@ def handle_update_tool(request_id, target, channel="stable", deno_path=""):
         cmd = [resolve_ytdlp_executable(), "--update-to", "nightly"] if channel == "nightly" else [resolve_ytdlp_executable(), "-U"]
 
     try:
-        res = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
             stdin=subprocess.DEVNULL,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=120,
+            bufsize=1,
             env=env,
             **win_subprocess_kwargs(),
         )
-        output = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
-        ok = res.returncode == 0
+        lines = []
+        assert proc.stdout is not None
+        while True:
+            line = proc.stdout.readline()
+            if not line:
+                break
+            stripped = line.strip()
+            if not stripped:
+                continue
+            lines.append(stripped)
+            send_message({
+                "type": "toolProgress",
+                "requestId": request_id,
+                "target": target,
+                "statusLine": "\n".join(lines[-8:]),
+            })
+        rc = proc.wait(timeout=180)
+        output = "\n".join(lines).strip()
+        ok = rc == 0
         if target == "yt-dlp" and ok:
             handle_ping()
         send_message({
@@ -744,7 +762,7 @@ def handle_update_tool(request_id, target, channel="stable", deno_path=""):
             "requestId": request_id,
             "target": target,
             "ok": ok,
-            "output": output or (f"{target} updated" if ok else f"Exited with code {res.returncode}"),
+            "output": output or (f"{target} updated" if ok else f"Exited with code {rc}"),
         })
     except Exception as exc:
         send_message({
