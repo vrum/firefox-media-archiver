@@ -1,12 +1,15 @@
 {
   "manifest_version": 2,
   "name": "Media Archiver",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Download videos, audio, and images from web pages via browser downloads or yt-dlp, with a persistent queue in the sidebar.",
   "browser_specific_settings": {
     "gecko": {
       "id": "media-archiver@vrum.github.io",
-      "strict_min_version": "109.0"
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   },
   "icons": {
