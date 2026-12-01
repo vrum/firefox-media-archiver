@@ -33,8 +33,8 @@ class TestDlvHost(unittest.TestCase):
         self.assertEqual(merger, {"kind": "filename", "filename": "Final [abc].mkv"})
 
     def test_build_ytdlp_cmd_presets(self):
-        cmd, out_dir = dlv_host.build_ytdlp_cmd("https://example.com/v", "~/Downloads/dlv", "720p")
-        self.assertTrue(out_dir.endswith("/Downloads/dlv"))
+        cmd, out_dir = dlv_host.build_ytdlp_cmd("https://example.com/v", "~/Downloads/media-archive", "720p")
+        self.assertTrue(out_dir.endswith("/Downloads/media-archive"))
         self.assertIn("-f", cmd)
         self.assertIn("bv*[height<=720]+(ba[format_note*=original]/ba[language^=en]/ba)/bv*[height<=720]+ba/b[height<=720]/b", cmd)
 

@@ -3,12 +3,12 @@
  */
 
 export const DEFAULT_SETTINGS = {
-  ytdlpDir: "~/Downloads/dlv",
+  ytdlpDir: "~/Downloads/media-archive",
   ytdlpFormat: "best",
   ytdlpRateLimit: "",
   denoPath: "",
   delayBetweenDownloadsSec: 5,
-  directSubfolder: "dlv",
+  directSubfolder: "media-archive",
   autoResumeOnStartup: true,
   useBrowserCookies: false,
   minImageDimension: 100,

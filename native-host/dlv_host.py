@@ -262,7 +262,7 @@ def build_ytdlp_cmd(
     playlist_subdir="",
 ):
     url = normalize_ytdlp_url(url)
-    expanded_dir = os.path.expanduser(output_dir or "~/Downloads/dlv")
+    expanded_dir = os.path.expanduser(output_dir or "~/Downloads/media-archive")
     clean_subdir = sanitize_subdir(playlist_subdir)
     if clean_subdir:
         expanded_dir = os.path.join(expanded_dir, clean_subdir)
@@ -825,7 +825,7 @@ def main():
                 args=(
                     msg.get("id"),
                     msg.get("url"),
-                    msg.get("outputDir", "~/Downloads/dlv"),
+                    msg.get("outputDir", "~/Downloads/media-archive"),
                     msg.get("format", "best"),
                     bool(msg.get("useBrowserCookies", False)),
                     msg.get("rateLimit", ""),

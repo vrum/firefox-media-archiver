@@ -487,12 +487,12 @@ function renderQueueList() {
 
 function populateSettings() {
   const s = appState.settings || {};
-  ytdlpDirInput.value = s.ytdlpDir ?? "~/Downloads/dlv";
+  ytdlpDirInput.value = s.ytdlpDir ?? "~/Downloads/media-archive";
   ytdlpFormatSelect.value = s.ytdlpFormat ?? "best";
   ytdlpRateLimitSelect.value = s.ytdlpRateLimit ?? "";
   delayBetweenDownloadsSelect.value = String(s.delayBetweenDownloadsSec ?? 5);
   denoPathInput.value = s.denoPath ?? "";
-  directSubfolderInput.value = s.directSubfolder ?? "dlv";
+  directSubfolderInput.value = s.directSubfolder ?? "media-archive";
   autoResumeCheckbox.checked = s.autoResumeOnStartup !== false;
   useBrowserCookiesCheckbox.checked = Boolean(s.useBrowserCookies);
 }
@@ -665,7 +665,7 @@ settingsForm.addEventListener("submit", async (e) => {
   await browser.runtime.sendMessage({
     type: "updateSettings",
     settings: {
-      ytdlpDir: ytdlpDirInput.value.trim() || "~/Downloads/dlv",
+      ytdlpDir: ytdlpDirInput.value.trim() || "~/Downloads/media-archive",
       ytdlpFormat: ytdlpFormatSelect.value,
       ytdlpRateLimit: ytdlpRateLimitSelect.value,
       delayBetweenDownloadsSec: parseInt(delayBetweenDownloadsSelect.value, 10) || 0,
