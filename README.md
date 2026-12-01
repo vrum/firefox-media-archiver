@@ -119,6 +119,41 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 ---
 
+## Manual Build Instructions
+
+### 1. Package the Firefox Extension (`.zip` / `.xpi`)
+
+The extension uses plain ES modules with no bundler or build step required. To package it for distribution or AMO upload, zip the **contents** of `extension/` so `manifest.json` is at the archive root:
+
+**Linux / macOS:**
+```bash
+cd extension
+zip -r ../media-archiver.zip .
+```
+
+**Windows (PowerShell):**
+```powershell
+Compress-Archive -Path .\extension\* -DestinationPath .\media-archiver.zip -Force
+```
+
+*(Alternatively, with Mozilla's `web-ext` CLI: `npx web-ext build -s extension -a dist`.)*
+
+### 2. Build the Standalone Native Host (`dlv_host`)
+
+You can run the helper scripts (`.\native-host\build_exe.ps1` on Windows or `./native-host/build.sh` on Linux), or invoke PyInstaller manually from `native-host/`:
+
+```bash
+cd native-host
+pip install pyinstaller
+pyinstaller --onefile --console --clean --name dlv_host dlv_host.py
+```
+
+> **Important:** Keep `--console` (do **not** use `--noconsole` / `--windowed`), because Firefox native messaging communicates with `dlv_host` over `stdin`/`stdout` pipes.
+
+The output binary is created at `native-host/dist/dlv_host.exe` (Windows) or `native-host/dist/dlv_host` (Linux). Run `.\native-host\install.ps1` or `./native-host/install.sh` afterward to register it with Firefox.
+
+---
+
 ## Disclaimers
 
 - **Intended Use & Copyright:** Media Archiver is a personal archiving utility. You are solely responsible for how you use this software and for ensuring your downloads comply with applicable copyright laws, fair use rules, and the terms of service of any websites you access. Do not use this tool to infringe intellectual property rights or circumvent DRM/access controls.
