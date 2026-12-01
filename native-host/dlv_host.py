@@ -617,13 +617,16 @@ def parse_playlist_json(data):
     return playlist_title, entries
 
 
-def handle_expand_playlist(request_id, url, use_browser_cookies=False):
+def handle_expand_playlist(request_id, url, use_browser_cookies=False, deno_path=""):
     cmd = [
         resolve_ytdlp_executable(),
         "--flat-playlist",
         "--dump-single-json",
         "--no-warnings",
     ]
+    resolved_deno = resolve_deno_executable(deno_path)
+    if resolved_deno:
+        cmd.extend(["--js-runtimes", f"deno:{resolved_deno}"])
     if use_browser_cookies:
         cmd.extend(["--cookies-from-browser", "firefox"])
     cmd.append(normalize_ytdlp_url(url))
@@ -637,7 +640,7 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False):
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=60,
+            timeout=180,
             env=env,
             **win_subprocess_kwargs(),
         )
@@ -794,16 +797,32 @@ def handle_install_tool(request_id, target):
 
 def handle_cancel(item_id):
     global _cancel_requested
+    proc_to_kill = None
     with _proc_lock:
         if _active_proc is not None and (_active_id == item_id or item_id is None):
             _cancel_requested = True
+            proc_to_kill = _active_proc
             try:
                 _active_proc.terminate()
             except Exception:
                 pass
+    if proc_to_kill is not None:
+        def _force_kill():
+            try:
+                if proc_to_kill.poll() is None:
+                    proc_to_kill.kill()
+            except Exception:
+                pass
+        threading.Timer(2.0, _force_kill).start()
 
 
 def main():
+    try:
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 512 * 1024:
+            os.replace(LOG_PATH, LOG_PATH + ".1")
+    except Exception:
+        pass
+
     if sys.platform == "win32":
         # Firefox native messaging requires raw binary stdio without CRLF translation.
         import msvcrt
@@ -843,6 +862,7 @@ def main():
                     msg.get("requestId"),
                     msg.get("url"),
                     bool(msg.get("useBrowserCookies", False)),
+                    msg.get("denoPath", ""),
                 ),
                 daemon=True,
             )

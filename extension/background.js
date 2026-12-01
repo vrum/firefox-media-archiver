@@ -653,7 +653,7 @@ browser.runtime.onMessage.addListener((msg) => {
         const timer = setTimeout(() => {
           pendingPlaylistRequests.delete(requestId);
           reject(new Error("Timed out expanding playlist"));
-        }, 65000);
+        }, 185000);
 
         pendingPlaylistRequests.set(requestId, {
           resolve: (res) => {
@@ -672,6 +672,7 @@ browser.runtime.onMessage.addListener((msg) => {
             requestId,
             url: msg.url,
             useBrowserCookies: Boolean(state.settings.useBrowserCookies),
+            denoPath: state.settings.denoPath || "",
           });
         } catch (err) {
           clearTimeout(timer);
@@ -789,12 +790,15 @@ browser.runtime.onMessage.addListener((msg) => {
       consecutiveFailures.clear();
       const active = getActiveDownload(state.queue);
       if (active) {
-        if (active.backend === "direct" && active.browserDownloadId != null) {
-          browser.downloads.cancel(active.browserDownloadId).catch(() => {});
-        } else if (active.backend === "yt-dlp" && nativePort) {
+        if (active.backend === "yt-dlp" && nativePort) {
           nativePort.postMessage({ type: "cancel", id: active.id });
+          // Keep isProcessing = true until dlv_host emits "cancelled" so the next job cannot race.
+        } else {
+          if (active.backend === "direct" && active.browserDownloadId != null) {
+            browser.downloads.cancel(active.browserDownloadId).catch(() => {});
+          }
+          isProcessing = false;
         }
-        isProcessing = false;
       }
       state.queue = [];
       return saveState().then(() => ({ ok: true }));
@@ -802,17 +806,21 @@ browser.runtime.onMessage.addListener((msg) => {
 
     case "removeItem": {
       const target = state.queue.find((q) => q.id === msg.id);
+      let waitForNativeCancel = false;
       if (target && target.status === "downloading") {
-        if (target.backend === "direct" && target.browserDownloadId != null) {
-          browser.downloads.cancel(target.browserDownloadId).catch(() => {});
-        } else if (target.backend === "yt-dlp" && nativePort) {
+        if (target.backend === "yt-dlp" && nativePort) {
           nativePort.postMessage({ type: "cancel", id: target.id });
+          waitForNativeCancel = true;
+        } else {
+          if (target.backend === "direct" && target.browserDownloadId != null) {
+            browser.downloads.cancel(target.browserDownloadId).catch(() => {});
+          }
+          isProcessing = false;
         }
-        isProcessing = false;
       }
       state.queue = removeQueueItem(state.queue, msg.id);
       return saveState().then(() => {
-        processQueue();
+        if (!waitForNativeCancel) processQueue();
         return { ok: true };
       });
     }

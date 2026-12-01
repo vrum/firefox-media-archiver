@@ -135,6 +135,8 @@ export function retryFailedItems(queue) {
       speed: "",
       eta: "",
       error: null,
+      command: "",
+      errorDetails: "",
       browserDownloadId: null,
       updatedAt: now,
     };
