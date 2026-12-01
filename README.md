@@ -44,7 +44,22 @@ yt-dlp --version
 ffmpeg -version
 ```
 
-### 2. Register the Native Messaging Host
+### 2. (Optional) Build Standalone Native Host with PyInstaller
+
+To distribute or run `dlv_host` without requiring Python on the target machine:
+
+- **Windows:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\native-host\build_exe.ps1
+  ```
+  Produces `native-host\dist\dlv_host.exe`. Re-run `.\native-host\install.ps1` and it will automatically register `dlv_host.exe` instead of `dlv_host.bat`.
+- **Linux:**
+  ```bash
+  ./native-host/build.sh
+  ```
+  Produces `native-host/dist/dlv_host`. Re-run `./native-host/install.sh` to register it.
+
+### 3. Register the Native Messaging Host
 
 From the root of this repository, run:
 
@@ -59,7 +74,7 @@ This script:
 
 > **Note:** Do not move or delete the repository folder after running `install.ps1`, as the registry/manifest points directly to `native-host\dlv_host.bat`. If you move the folder, re-run `install.ps1`.
 
-### 3. Load the Extension in Firefox
+### 4. Load the Extension in Firefox
 
 1. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on...**.
@@ -79,7 +94,22 @@ This script:
 
 Ensure `python3`, `yt-dlp`, and `ffmpeg` are installed and in `PATH`.
 
-### 2. Register the Native Messaging Host
+### 2. (Optional) Build Standalone Native Host with PyInstaller
+
+To distribute or run `dlv_host` without requiring Python on the target machine:
+
+- **Windows:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\native-host\build_exe.ps1
+  ```
+  Produces `native-host\dist\dlv_host.exe`. Re-run `.\native-host\install.ps1` and it will automatically register `dlv_host.exe` instead of `dlv_host.bat`.
+- **Linux:**
+  ```bash
+  ./native-host/build.sh
+  ```
+  Produces `native-host/dist/dlv_host`. Re-run `./native-host/install.sh` to register it.
+
+### 3. Register the Native Messaging Host
 
 ```bash
 ./native-host/install.sh
@@ -87,7 +117,7 @@ Ensure `python3`, `yt-dlp`, and `ffmpeg` are installed and in `PATH`.
 
 This makes `native-host/dlv_host.py` executable and writes `~/.mozilla/native-messaging-hosts/dlv_host.json`.
 
-### 3. Load the Extension in Firefox
+### 4. Load the Extension in Firefox
 
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
 2. Click **Load Temporary Add-on...** and select `extension/manifest.json`.

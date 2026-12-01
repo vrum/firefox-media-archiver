@@ -1,7 +1,24 @@
 #!/usr/bin/env python3
 """
-Firefox Native Messaging host for DLV extension.
-Bridges extension download requests to yt-dlp with real-time progress and cancellation.
+Media Archiver (DLV) - Firefox Native Messaging Host.
+
+Bridges the Firefox WebExtension to yt-dlp, ffmpeg, and deno over Firefox's
+native messaging protocol (4-byte little-endian unsigned length prefix + UTF-8 JSON
+on stdin/stdout).
+
+Supported inbound commands:
+  - ping: Check yt-dlp and ffmpeg availability and return version/tools_dir info.
+  - download: Run yt-dlp in a worker thread, streaming progress, status lines,
+    and optional post-download MP3 extraction via ffmpeg (keeping the video).
+  - expandPlaylist: Run yt-dlp --flat-playlist --dump-single-json and return entries.
+  - installTool: Download standalone yt-dlp or deno binaries from GitHub Releases
+    into the user-writable managed tools directory.
+  - updateTool: Run yt-dlp (-U / --update-to nightly) or deno (upgrade).
+  - cancel: Terminate the active yt-dlp subprocess.
+
+PyInstaller note:
+  Must be built as a console/stdio executable (do NOT pass --noconsole/--windowed),
+  because Firefox communicates with the host via stdin/stdout pipes.
 """
 
 import glob
@@ -23,11 +40,19 @@ LOG_PATH = os.path.join(tempfile.gettempdir(), "dlv_host.log")
 
 
 def log_debug(msg):
+    """Append a diagnostic line to the temp log file (best-effort)."""
     try:
         with open(LOG_PATH, "a", encoding="utf-8") as f:
             f.write(f"{msg}\n")
     except Exception:
         pass
+
+
+def win_subprocess_kwargs():
+    """Prevent child CLI tools from flashing console windows when launched from a frozen GUI/host on Windows."""
+    if sys.platform == "win32" and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        return {"creationflags": subprocess.CREATE_NO_WINDOW}
+    return {}
 
 PROGRESS_RE = re.compile(
     r"\[download\]\s+(?P<percent>\d+(?:\.\d+)?)%\s+of\s+(?:~\s*)?\S+(?:\s+at\s+(?P<speed>\S+))?(?:\s+ETA\s+(?P<eta>\S+))?"
@@ -44,6 +69,7 @@ _cancel_requested = False
 
 
 def read_message():
+    """Read one length-prefixed JSON message from stdin, or return None on EOF."""
     raw_len = sys.stdin.buffer.read(4)
     if not raw_len or len(raw_len) < 4:
         return None
@@ -57,6 +83,7 @@ def read_message():
 
 
 def send_message(payload):
+    """Send one length-prefixed JSON message to stdout (thread-safe)."""
     encoded = json.dumps(payload).encode("utf-8")
     frame = struct.pack("<I", len(encoded)) + encoded
     with _stdout_lock:
@@ -65,6 +92,7 @@ def send_message(payload):
 
 
 def parse_progress_line(line):
+    """Parse a single yt-dlp output line for download percentage or output filename."""
     line = line.strip()
     if not line:
         return None
@@ -90,6 +118,7 @@ def parse_progress_line(line):
 
 
 def normalize_ytdlp_url(url):
+    """Rewrite Reddit alternative subdomains (old/new/np) to www.reddit.com for yt-dlp."""
     if not url:
         return url
     return re.sub(r"^(https?://)(?:old|new|np)\.reddit\.com(/|$)", r"\1www.reddit.com\2", url, flags=re.IGNORECASE)
@@ -99,6 +128,7 @@ FILEPATH_MARKER = "__DLV_FILEPATH__:"
 
 
 def get_tools_dir():
+    """Return the user-writable directory where DLV stores managed yt-dlp/deno binaries."""
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         return os.path.join(base, "dlv_host", "bin")
@@ -106,6 +136,7 @@ def get_tools_dir():
 
 
 def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
+    """Return official GitHub Release download metadata for yt-dlp or deno."""
     arch = (machine or platform.machine() or "x86_64").lower()
     is_arm = "arm" in arch or "aarch64" in arch
 
@@ -141,6 +172,7 @@ def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
 
 
 def resolve_ytdlp_executable():
+    """Prefer managed yt-dlp in tools_dir, falling back to yt-dlp on PATH."""
     tools_dir = get_tools_dir()
     exe_name = "yt-dlp.exe" if sys.platform == "win32" else "yt-dlp"
     managed = os.path.join(tools_dir, exe_name)
@@ -150,6 +182,7 @@ def resolve_ytdlp_executable():
 
 
 def resolve_deno_executable(deno_path):
+    """Resolve explicit deno_path (file or folder), or managed deno in tools_dir."""
     raw = (deno_path or "").strip().strip('"')
     if raw:
         expanded = os.path.expanduser(raw)
@@ -227,6 +260,7 @@ def build_ytdlp_cmd(
 
 
 def handle_ping():
+    """Report yt-dlp version, ffmpeg availability, and managed tools directory."""
     ytdlp_path = resolve_ytdlp_executable()
     ytdlp_exists = os.path.isfile(ytdlp_path) or bool(shutil.which(ytdlp_path))
     ffmpeg_path = shutil.which("ffmpeg")
@@ -242,6 +276,7 @@ def handle_ping():
                 text=True,
                 timeout=5,
                 check=True,
+                **win_subprocess_kwargs(),
             )
             version = res.stdout.strip()
         except Exception as exc:
@@ -261,6 +296,7 @@ def handle_ping():
 
 
 def extract_mp3_from_video(video_path):
+    """Extract an MP3 file alongside video_path using ffmpeg, keeping the video file."""
     if not video_path or not os.path.exists(video_path):
         return False, "Downloaded video file not found for MP3 extraction"
 
@@ -285,6 +321,7 @@ def extract_mp3_from_video(video_path):
             text=True,
             encoding="utf-8",
             errors="replace",
+            **win_subprocess_kwargs(),
         )
         if res.returncode != 0:
             err_tail = (res.stderr or "").strip().splitlines()
@@ -373,6 +410,7 @@ def run_download(
 
     try:
         env = build_subprocess_env()
+        # Always detach stdin so yt-dlp/ffmpeg cannot read from Firefox's native messaging pipe.
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.DEVNULL,
@@ -383,6 +421,7 @@ def run_download(
             errors="replace",
             bufsize=1,
             env=env,
+            **win_subprocess_kwargs(),
         )
     except FileNotFoundError:
         send_message({"type": "error", "id": item_id, "error": "yt-dlp not found in PATH", "command": cmd_str})
@@ -542,8 +581,7 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False):
     cmd.append(normalize_ytdlp_url(url))
 
     try:
-        env = os.environ.copy()
-        env["PYTHONUNBUFFERED"] = "1"
+        env = build_subprocess_env()
         res = subprocess.run(
             cmd,
             stdin=subprocess.DEVNULL,
@@ -553,6 +591,7 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False):
             errors="replace",
             timeout=60,
             env=env,
+            **win_subprocess_kwargs(),
         )
         if res.returncode != 0:
             err_lines = (res.stderr or res.stdout or "").strip().splitlines()
@@ -601,6 +640,7 @@ def handle_update_tool(request_id, target, channel="stable", deno_path=""):
             errors="replace",
             timeout=120,
             env=env,
+            **win_subprocess_kwargs(),
         )
         output = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
         ok = res.returncode == 0
@@ -687,6 +727,7 @@ def handle_cancel(item_id):
 
 def main():
     if sys.platform == "win32":
+        # Firefox native messaging requires raw binary stdio without CRLF translation.
         import msvcrt
 
         msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)

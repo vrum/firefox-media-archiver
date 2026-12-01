@@ -2,18 +2,26 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIST_BIN="${SCRIPT_DIR}/dist/dlv_host"
 HOST_SCRIPT="${SCRIPT_DIR}/dlv_host.py"
 TARGET_DIR="${HOME}/.mozilla/native-messaging-hosts"
 TARGET_FILE="${TARGET_DIR}/dlv_host.json"
 
 chmod +x "${HOST_SCRIPT}"
+if [[ -f "${DIST_BIN}" ]]; then
+  chmod +x "${DIST_BIN}"
+  HOST_TARGET="${DIST_BIN}"
+else
+  HOST_TARGET="${HOST_SCRIPT}"
+fi
+
 mkdir -p "${TARGET_DIR}"
 
 cat > "${TARGET_FILE}" <<EOF
 {
   "name": "dlv_host",
-  "description": "DLV Firefox extension native messaging host for yt-dlp",
-  "path": "${HOST_SCRIPT}",
+  "description": "Media Archiver (DLV) Firefox extension native messaging host for yt-dlp",
+  "path": "${HOST_TARGET}",
   "type": "stdio",
   "allowed_extensions": [
     "dlv@local.extension"
@@ -22,7 +30,7 @@ cat > "${TARGET_FILE}" <<EOF
 EOF
 
 echo "Installed native host manifest: ${TARGET_FILE}"
-echo "Host script: ${HOST_SCRIPT}"
+echo "Host target: ${HOST_TARGET}"
 
 if command -v yt-dlp >/dev/null 2>&1; then
   echo "yt-dlp found: $(yt-dlp --version)"

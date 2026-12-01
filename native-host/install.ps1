@@ -1,21 +1,29 @@
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$DistExe = Join-Path $ScriptDir "dist\dlv_host.exe"
+$LocalExe = Join-Path $ScriptDir "dlv_host.exe"
 $HostBat = Join-Path $ScriptDir "dlv_host.bat"
 $ManifestDir = Join-Path $env:LOCALAPPDATA "dlv_host"
 $ManifestPath = Join-Path $ManifestDir "dlv_host.json"
 $RegPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\dlv_host"
 
-if (-not (Test-Path $HostBat)) {
-    throw "Could not find $HostBat"
+if (Test-Path $DistExe) {
+    $HostTarget = $DistExe
+} elseif (Test-Path $LocalExe) {
+    $HostTarget = $LocalExe
+} elseif (Test-Path $HostBat) {
+    $HostTarget = $HostBat
+} else {
+    throw "Could not find dlv_host.exe or dlv_host.bat in $ScriptDir"
 }
 
 New-Item -ItemType Directory -Path $ManifestDir -Force | Out-Null
 
 $Manifest = @{
     name               = "dlv_host"
-    description        = "DLV Firefox extension native messaging host for yt-dlp"
-    path               = $HostBat
+    description        = "Media Archiver (DLV) Firefox extension native messaging host for yt-dlp"
+    path               = $HostTarget
     type               = "stdio"
     allowed_extensions = @("dlv@local.extension")
 }
@@ -27,7 +35,7 @@ Set-ItemProperty -Path $RegPath -Name "(Default)" -Value $ManifestPath
 
 Write-Host "Installed native host manifest: $ManifestPath"
 Write-Host "Registered Firefox native host:  $RegPath"
-Write-Host "Host launcher:                   $HostBat"
+Write-Host "Host launcher:                   $HostTarget"
 
 if (Get-Command python -ErrorAction SilentlyContinue) {
     Write-Host "python found: $((Get-Command python).Source)"
