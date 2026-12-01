@@ -35,6 +35,7 @@ import sys
 import tarfile
 import tempfile
 import threading
+import time
 import urllib.request
 import zipfile
 
@@ -767,8 +768,46 @@ def handle_install_tool(request_id, target):
         installed_paths = []
 
         req = urllib.request.Request(spec["url"], headers={"User-Agent": "dlv-native-host/1.0"})
-        with urllib.request.urlopen(req, timeout=180) as resp, open(tmp_dl, "wb") as out_f:
-            shutil.copyfileobj(resp, out_f)
+        send_message({
+            "type": "toolProgress",
+            "requestId": request_id,
+            "target": target,
+            "statusLine": f"Connecting to GitHub Releases for {target}...",
+        })
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_dl, "wb") as out_f:
+            total = int(resp.headers.get("Content-Length") or 0)
+            downloaded = 0
+            last_report = 0.0
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out_f.write(chunk)
+                downloaded += len(chunk)
+                now = time.monotonic()
+                if now - last_report >= 0.35:
+                    last_report = now
+                    mb_done = downloaded / (1024 * 1024)
+                    if total > 0:
+                        mb_total = total / (1024 * 1024)
+                        pct = int((downloaded * 100) / total)
+                        status_line = f"Downloading {target}: {mb_done:.1f} / {mb_total:.1f} MB ({pct}%)"
+                    else:
+                        status_line = f"Downloading {target}: {mb_done:.1f} MB"
+                    send_message({
+                        "type": "toolProgress",
+                        "requestId": request_id,
+                        "target": target,
+                        "statusLine": status_line,
+                    })
+
+        if spec["archive"] in ("zip", "tar.xz"):
+            send_message({
+                "type": "toolProgress",
+                "requestId": request_id,
+                "target": target,
+                "statusLine": f"Extracting {target}...",
+            })
 
         if spec["archive"] == "zip":
             with zipfile.ZipFile(tmp_dl, "r") as zf:

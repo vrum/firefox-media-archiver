@@ -760,7 +760,13 @@ updateDenoBtn.addEventListener("click", () => runToolAction("updateTool", "deno"
 
 // Live updates from background
 browser.runtime.onMessage.addListener((msg) => {
-  if (msg && msg.type === "stateUpdated") {
+  if (!msg) return;
+  if (msg.type === "toolProgress") {
+    toolUpdateOutput.hidden = false;
+    toolUpdateOutput.textContent = msg.statusLine || "";
+    return;
+  }
+  if (msg.type === "stateUpdated") {
     appState.queue = msg.queue || [];
     appState.paused = Boolean(msg.paused);
     appState.pauseReason = msg.pauseReason || "";

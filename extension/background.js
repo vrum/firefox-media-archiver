@@ -196,6 +196,18 @@ async function handleNativeMessage(msg) {
     return;
   }
 
+  if (msg.type === "toolProgress") {
+    browser.runtime
+      .sendMessage({
+        type: "toolProgress",
+        requestId: msg.requestId,
+        target: msg.target,
+        statusLine: msg.statusLine || "",
+      })
+      .catch(() => {});
+    return;
+  }
+
   if (msg.type === "toolUpdated") {
     const pending = pendingToolUpdates.get(msg.requestId);
     if (msg.target === "yt-dlp" && msg.ok) {
