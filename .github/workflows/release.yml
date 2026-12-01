@@ -29,6 +29,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
 
   build-extension:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -61,6 +62,7 @@ jobs:
           path: artifacts/*
 
   build-windows-host:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: windows-latest
     steps:
