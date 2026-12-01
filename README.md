@@ -77,15 +77,16 @@ This writes `%LOCALAPPDATA%\dlv_host\dlv_host.json` (registering `dlv_host.exe` 
 
 ---
 
-## Linux Installation
+## Linux & macOS Installation
 
-1. Ensure `python3`, `yt-dlp`, `ffmpeg`, and `deno` are installed (or use **Download yt-dlp** / **Download Deno** in Settings after registering the host).
-2. *(Optional)* Build standalone binary: `./native-host/build.sh`
-3. Register the native messaging host:
+Python 3 is normally preinstalled or available on Linux and macOS, so no PyInstaller build is needed (though `./native-host/build.sh` is available if desired).
+
+1. Ensure `python3` is installed (and optionally `yt-dlp`, `ffmpeg`, `deno`, or use **Download yt-dlp** / **Download Deno** / **Download FFmpeg** in **Settings → Tools & Updates** after registering the host).
+2. Register the native messaging host (auto-detects `~/.mozilla/native-messaging-hosts/` on Linux and `~/Library/Application Support/Mozilla/NativeMessagingHosts/` on macOS):
    ```bash
    ./native-host/install.sh
    ```
-4. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on...**, and select `extension/manifest.json`.
+3. Open `about:debugging#/runtime/this-firefox` in Firefox, click **Load Temporary Add-on...**, and select `extension/manifest.json`.
 
 ---
 

@@ -4,7 +4,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST_BIN="${SCRIPT_DIR}/dist/dlv_host"
 HOST_SCRIPT="${SCRIPT_DIR}/dlv_host.py"
-TARGET_DIR="${HOME}/.mozilla/native-messaging-hosts"
+
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  TARGET_DIR="${HOME}/Library/Application Support/Mozilla/NativeMessagingHosts"
+else
+  TARGET_DIR="${HOME}/.mozilla/native-messaging-hosts"
+fi
 TARGET_FILE="${TARGET_DIR}/dlv_host.json"
 
 chmod +x "${HOST_SCRIPT}"

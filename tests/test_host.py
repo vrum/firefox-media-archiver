@@ -110,6 +110,17 @@ class TestDlvHost(unittest.TestCase):
         self.assertEqual(ff_lin["archive"], "tar.xz")
         self.assertIn("ffmpeg-master-latest-linux64-gpl.tar.xz", ff_lin["url"])
 
+        yt_mac = dlv_host.get_tool_download_spec("yt-dlp", platform_name="darwin", machine="arm64")
+        self.assertEqual(yt_mac["binary"], "yt-dlp")
+        self.assertTrue(yt_mac["url"].endswith("/yt-dlp_macos"))
+
+        deno_mac = dlv_host.get_tool_download_spec("deno", platform_name="darwin", machine="arm64")
+        self.assertIn("aarch64-apple-darwin.zip", deno_mac["url"])
+
+        ff_mac = dlv_host.get_tool_download_spec("ffmpeg", platform_name="darwin", machine="x86_64")
+        self.assertEqual(ff_mac["archive"], "zip")
+        self.assertIn("ffmpeg-master-latest-macos64-gpl.zip", ff_mac["url"])
+
     def test_needs_ytdlp_update(self):
         self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: [youtube] [jsc] Error solving 2 challenge requests"]))
         self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: Your yt-dlp version is older than 90 days!"]))

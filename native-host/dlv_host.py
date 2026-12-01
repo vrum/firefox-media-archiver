@@ -137,7 +137,7 @@ def get_tools_dir():
 
 
 def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
-    """Return official GitHub Release download metadata for yt-dlp or deno."""
+    """Return official GitHub Release download metadata for yt-dlp, deno, or ffmpeg."""
     arch = (machine or platform.machine() or "x86_64").lower()
     is_arm = "arm" in arch or "aarch64" in arch
 
@@ -147,6 +147,12 @@ def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
                 "url": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",
                 "archive": "none",
                 "binary": "yt-dlp.exe",
+            }
+        if platform_name == "darwin":
+            return {
+                "url": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos",
+                "archive": "none",
+                "binary": "yt-dlp",
             }
         filename = "yt-dlp_linux_aarch64" if is_arm else "yt-dlp_linux"
         return {
@@ -162,6 +168,13 @@ def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
                 "archive": "zip",
                 "binary": "deno.exe",
             }
+        if platform_name == "darwin":
+            zip_name = "deno-aarch64-apple-darwin.zip" if is_arm else "deno-x86_64-apple-darwin.zip"
+            return {
+                "url": f"https://github.com/denoland/deno/releases/latest/download/{zip_name}",
+                "archive": "zip",
+                "binary": "deno",
+            }
         zip_name = "deno-aarch64-unknown-linux-gnu.zip" if is_arm else "deno-x86_64-unknown-linux-gnu.zip"
         return {
             "url": f"https://github.com/denoland/deno/releases/latest/download/{zip_name}",
@@ -176,6 +189,14 @@ def get_tool_download_spec(target, platform_name=sys.platform, machine=None):
                 "archive": "zip",
                 "binary": "ffmpeg.exe",
                 "extra_binaries": ["ffmpeg.exe", "ffprobe.exe"],
+            }
+        if platform_name == "darwin":
+            zip_name = "ffmpeg-master-latest-macosarm64-gpl.zip" if is_arm else "ffmpeg-master-latest-macos64-gpl.zip"
+            return {
+                "url": f"https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/{zip_name}",
+                "archive": "zip",
+                "binary": "ffmpeg",
+                "extra_binaries": ["ffmpeg", "ffprobe"],
             }
         tar_name = "ffmpeg-master-latest-linuxarm64-gpl.tar.xz" if is_arm else "ffmpeg-master-latest-linux64-gpl.tar.xz"
         return {
