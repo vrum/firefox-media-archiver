@@ -7,6 +7,7 @@ Bridges extension download requests to yt-dlp with real-time progress and cancel
 import json
 import os
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -200,6 +201,27 @@ def extract_mp3_from_video(video_path):
         return False, str(exc)
 
 
+def format_cmd(cmd):
+    if sys.platform == "win32":
+        return subprocess.list2cmdline(cmd)
+    return shlex.join(cmd)
+
+
+def build_subprocess_env():
+    env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
+    if sys.platform == "win32" and not shutil.which("deno", path=env.get("PATH")):
+        extra_dirs = [
+            os.path.join(os.path.expanduser("~"), ".deno", "bin"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links"),
+            os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Deno", "bin"),
+        ]
+        existing = [d for d in extra_dirs if d and os.path.isdir(d)]
+        if existing:
+            env["PATH"] = os.pathsep.join(existing) + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_limit="", extract_mp3=False):
     global _active_proc, _active_id, _cancel_requested
 
@@ -218,12 +240,12 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
         send_message({"type": "error", "id": item_id, "error": str(exc)})
         return
 
-    log_debug(f"[{item_id}] starting: {' '.join(cmd)}")
+    cmd_str = format_cmd(cmd)
+    log_debug(f"[{item_id}] starting: {cmd_str}")
     send_message({"type": "progress", "id": item_id, "statusLine": f"Starting yt-dlp -> {expanded_dir}"})
 
     try:
-        env = os.environ.copy()
-        env["PYTHONUNBUFFERED"] = "1"
+        env = build_subprocess_env()
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.DEVNULL,
@@ -236,10 +258,10 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
             env=env,
         )
     except FileNotFoundError:
-        send_message({"type": "error", "id": item_id, "error": "yt-dlp not found in PATH"})
+        send_message({"type": "error", "id": item_id, "error": "yt-dlp not found in PATH", "command": cmd_str})
         return
     except Exception as exc:
-        send_message({"type": "error", "id": item_id, "error": str(exc)})
+        send_message({"type": "error", "id": item_id, "error": str(exc), "command": cmd_str})
         return
 
     with _proc_lock:
@@ -268,7 +290,7 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
                 continue
 
             last_lines.append(stripped)
-            if len(last_lines) > 10:
+            if len(last_lines) > 30:
                 last_lines.pop(0)
 
             parsed = parse_progress_line(stripped)
@@ -313,7 +335,13 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
         send_message({"type": "cancelled", "id": item_id})
     elif stream_error:
         log_debug(f"[{item_id}] stream_error: {stream_error}")
-        send_message({"type": "error", "id": item_id, "error": stream_error})
+        send_message({
+            "type": "error",
+            "id": item_id,
+            "error": stream_error,
+            "command": cmd_str,
+            "details": "\n".join(last_lines),
+        })
     elif rc == 0:
         if extract_mp3 and fmt != "audio":
             video_path = final_filepath or (os.path.join(expanded_dir, last_filename) if last_filename else None)
@@ -321,7 +349,13 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
             ok, mp3_or_err = extract_mp3_from_video(video_path)
             if not ok:
                 log_debug(f"[{item_id}] mp3 extract failed: {mp3_or_err}")
-                send_message({"type": "error", "id": item_id, "error": mp3_or_err})
+                send_message({
+                    "type": "error",
+                    "id": item_id,
+                    "error": mp3_or_err,
+                    "command": cmd_str,
+                    "details": "\n".join(last_lines),
+                })
                 return
 
         log_debug(f"[{item_id}] completed")
@@ -333,7 +367,13 @@ def run_download(item_id, url, output_dir, fmt, use_browser_cookies=False, rate_
         err_lines = [l for l in last_lines if "ERROR:" in l or "WARNING:" in l]
         err_detail = "\n".join(err_lines[-3:]) if err_lines else (last_lines[-1] if last_lines else f"yt-dlp exited with code {rc}")
         log_debug(f"[{item_id}] failed rc={rc}: {err_detail}")
-        send_message({"type": "error", "id": item_id, "error": err_detail})
+        send_message({
+            "type": "error",
+            "id": item_id,
+            "error": err_detail,
+            "command": cmd_str,
+            "details": "\n".join(last_lines),
+        })
 
 
 def parse_playlist_json(data):

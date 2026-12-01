@@ -245,6 +245,8 @@ async function handleNativeMessage(msg) {
       speed: "",
       eta: "",
       error: msg.error || "yt-dlp failed",
+      command: msg.command || "",
+      errorDetails: msg.details || "",
     }).queue;
     isProcessing = false;
     await saveState();
@@ -694,6 +696,8 @@ browser.runtime.onMessage.addListener((msg) => {
         speed: "",
         eta: "",
         error: null,
+        command: "",
+        errorDetails: "",
         browserDownloadId: null,
       }).queue;
       return saveState().then(() => {

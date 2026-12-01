@@ -19,6 +19,7 @@ let activeKindFilter = "all";
 let searchQuery = "";
 let hideTiny = true;
 let minVideoBytes = 262144; // 256 KB default
+const expandedFailedIds = new Set();
 
 // --- DOM Elements ---
 const nativeStatusBtn = document.getElementById("nativeStatusBtn");
@@ -322,6 +323,35 @@ function renderQueueList() {
       errEl.className = "error-text";
       errEl.textContent = item.error;
       card.appendChild(errEl);
+    }
+
+    if (item.status === "failed" && (item.command || item.errorDetails)) {
+      card.classList.add("queue-card-expandable");
+      const isExpanded = expandedFailedIds.has(item.id);
+      const hintEl = document.createElement("div");
+      hintEl.className = "error-hint";
+      hintEl.textContent = isExpanded ? "Click card to hide command & log" : "Click card to show command & log";
+      card.appendChild(hintEl);
+
+      if (isExpanded) {
+        const detailsEl = document.createElement("pre");
+        detailsEl.className = "error-details";
+        const parts = [];
+        if (item.command) parts.push(`Command:\n${item.command}`);
+        if (item.errorDetails) parts.push(`Output:\n${item.errorDetails}`);
+        detailsEl.textContent = parts.join("\n\n");
+        card.appendChild(detailsEl);
+      }
+
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button, pre")) return;
+        if (expandedFailedIds.has(item.id)) {
+          expandedFailedIds.delete(item.id);
+        } else {
+          expandedFailedIds.add(item.id);
+        }
+        renderQueueList();
+      });
     }
 
     const bottomRow = document.createElement("div");

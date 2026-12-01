@@ -485,6 +485,32 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.queue-card-expandable {
+  cursor: pointer;
+}
+
+.error-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.error-details {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 180px;
+  overflow-y: auto;
+  cursor: text;
+}
+
 .settings-form {
   padding: 12px;
   overflow-y: auto;
