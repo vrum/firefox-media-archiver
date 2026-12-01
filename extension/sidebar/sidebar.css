@@ -494,7 +494,15 @@ body {
   color: var(--text-muted);
 }
 
+.error-details-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
 .error-details {
+  width: 100%;
   margin: 0;
   padding: 6px 8px;
   border-radius: 6px;
@@ -509,6 +517,8 @@ body {
   max-height: 180px;
   overflow-y: auto;
   cursor: text;
+  user-select: text;
+  -moz-user-select: text;
 }
 
 .settings-form {

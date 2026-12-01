@@ -335,17 +335,41 @@ function renderQueueList() {
       card.appendChild(hintEl);
 
       if (isExpanded) {
+        const detailsWrap = document.createElement("div");
+        detailsWrap.className = "error-details-wrap";
+
+        if (item.command) {
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "btn btn-secondary btn-sm";
+          copyBtn.type = "button";
+          copyBtn.textContent = "Copy Command";
+          copyBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            try {
+              await navigator.clipboard.writeText(item.command);
+              copyBtn.textContent = "Copied!";
+              setTimeout(() => {
+                copyBtn.textContent = "Copy Command";
+              }, 1500);
+            } catch {
+              copyBtn.textContent = "Copy failed";
+            }
+          });
+          detailsWrap.appendChild(copyBtn);
+        }
+
         const detailsEl = document.createElement("pre");
         detailsEl.className = "error-details";
         const parts = [];
         if (item.command) parts.push(`Command:\n${item.command}`);
         if (item.errorDetails) parts.push(`Output:\n${item.errorDetails}`);
         detailsEl.textContent = parts.join("\n\n");
-        card.appendChild(detailsEl);
+        detailsWrap.appendChild(detailsEl);
+        card.appendChild(detailsWrap);
       }
 
       card.addEventListener("click", (e) => {
-        if (e.target.closest("button, pre")) return;
+        if (e.target.closest("button, pre, .error-details-wrap")) return;
         if (expandedFailedIds.has(item.id)) {
           expandedFailedIds.delete(item.id);
         } else {
