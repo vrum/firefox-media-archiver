@@ -1,74 +1,89 @@
 # Media Archiver
 
-A simple Firefox sidebar extension for archiving videos, playlists, audio, and images from web pages—powered by browser downloads and `yt-dlp`.
+A simple Firefox sidebar extension for saving videos, playlists, audio, and images from web pages—built for personal archiving without hammering websites.
 
 ---
 
-## Quick Start (For Users)
+## Quick Start (Windows)
 
-> **Note:** Direct image and plain video file downloads work immediately after Step 1. Steps 2 and 3 enable `yt-dlp` support (YouTube, playlists, Facebook, Reddit, `+ MP3` audio extraction, etc.).
+Direct image and plain video downloads work right after Step 1. Steps 2 and 3 add support for YouTube, playlists, Facebook, Reddit, and MP3 extraction.
 
-### Step 1: Install the Firefox Extension
-- **From Firefox Add-ons (AMO):** Install **Media Archiver** directly from Mozilla's add-on store *(if published)*.
-- **From GitHub Releases (Signed `.xpi`):** Download the Mozilla-signed `.xpi` file from Releases and drag-and-drop it into Firefox. *(Release Firefox requires extensions to be signed by Mozilla; unsigned `.zip`/`.xpi` files can only be loaded temporarily via `about:debugging`.)*
-- **From Source (Temporary Add-on):** Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on...** → select `extension/manifest.json`.
+### Step 1: Install the Extension
+Install **Media Archiver** in Firefox:
+- **Firefox Add-ons:** *(Link coming soon — or grab the signed `.xpi` from the [Latest GitHub Release](https://github.com/vrum/firefox-media-archiver/releases/latest) and drag it into Firefox.)*
 
-### Step 2: Install the Companion Host (`dlv_host`)
+### Step 2: Install the Helper App (`dlv_host`)
+Firefox add-ons aren't allowed to run local programs on their own, so a small helper app bridges Firefox to your downloader tools:
+1. Download **`MediaArchiver-Host-Setup.exe`** from the [Latest GitHub Release](https://github.com/vrum/firefox-media-archiver/releases/latest).
+2. Run it (no Python or admin rights needed).
 
-Firefox extensions run in a sandbox and cannot launch external programs directly, so a small local helper (`dlv_host`) bridges the extension to `yt-dlp`, `deno`, and `ffmpeg`.
+### Step 3: Download the Tools in Settings
+1. Click the **Media Archiver** icon in your Firefox toolbar to open the sidebar.
+2. Open the **Settings** tab and scroll to **Tools & Updates**.
+3. Click each download button once:
+   - **Download yt-dlp** — Downloads videos, audio, and playlists from YouTube, Facebook, Reddit, and 1000+ other sites.
+   - **Download Deno** — JavaScript runtime used by `yt-dlp` to solve YouTube's playback challenges.
+   - **Download FFmpeg** — Merges separate HD video/audio streams and extracts MP3 audio.
 
-- **Windows:**
-  - If using a prebuilt release (`dlv_host.exe`), download it from Releases and run `.\native-host\install.ps1` (or run the Windows installer if provided)—**no Python required**.
-  - If running from source with Python 3 installed:
-    ```powershell
-    powershell -ExecutionPolicy Bypass -File .\native-host\install.ps1
-    ```
-    *(Keep the repo folder in place after running `install.ps1`, or re-run it if you move the folder.)*
-- **Linux & macOS:**
-  - Python 3 is normally already installed. Run:
-    ```bash
-    ./native-host/install.sh
-    ```
-    This auto-detects `~/.mozilla/native-messaging-hosts/` (Linux) or `~/Library/Application Support/Mozilla/NativeMessagingHosts/` (macOS).
-
-### Step 3: Download `yt-dlp`, `Deno`, and `FFmpeg`
-1. Click the **Media Archiver** icon in the Firefox toolbar to open the sidebar.
-2. Check the top-right status pill—it should turn green once connected to `dlv_host`.
-3. Open the **Settings** tab → **Tools & Updates** and click:
-   - **Download yt-dlp** (required for sites/playlists)
-   - **Download Deno** (required for YouTube JS challenges)
-   - **Download FFmpeg** (required for merging HD streams and `+ MP3` extraction)
-
-*(If you already have `yt-dlp`, `deno`, and `ffmpeg` installed on your system `PATH`, Media Archiver will detect and use them automatically.)*
+That's it—you're ready to archive.
 
 ---
 
-## Features & Usage
+## Linux & macOS Quick Start
 
-- **Media Tab**:
-  - Scans the active tab (DOM + network requests) for videos, audio, HLS/DASH streams, and images, including MSE players, Facebook feed videos, and `old.reddit.com` `v.redd.it` posts.
-  - Filter by **All**, **Video**, **Audio**, or **Image**, search by name/URL, set minimum video/audio size (`> 250 KB` default), or toggle **Hide tiny** to hide small icons and reaction clips.
-  - Click **Download** on any item, **`+ MP3`** on a video to also extract an MP3 while keeping the video, or **Download All (N)** to enqueue everything shown.
-- **Download Page / Queue Playlist (`yt-dlp`)**:
-  - **Download Page (yt-dlp)** (and **`+ MP3`**) downloads the current tab's video.
-  - When a YouTube `list=` parameter is detected, **Queue Playlist (yt-dlp)** (and **`+ MP3`**) appears to expand and queue each video into a subfolder named after the playlist.
-- **Queue Tab**:
-  - Downloads run **1 at a time** with a configurable delay between items (`5s` default) and persist across Firefox restarts.
-  - Automatically pauses if 3 consecutive downloads from the same site fail.
-  - Click any failed card to inspect and copy the exact command and full output log.
-  - Use **Pause/Resume**, **Retry Failed**, **Clear Done**, **Clear All**, **Cancel**, **Retry**, and **Remove**.
-- **Settings Tab**:
-  - Configure output directory (`~/Downloads/dlv`), quality preset (`best`, `1080p`, `720p`, `480p`, `audio`), speed limit, delay between downloads, optional Deno path, direct download subfolder (`dlv`), Firefox logged-in session cookies (`--cookies-from-browser firefox`), and startup auto-resume.
-  - Update `yt-dlp` (stable/nightly) or `deno` anytime from **Tools & Updates**.
+Linux and macOS already include Python 3 on most systems, so you don't need an `.exe` installer:
+
+1. Install the extension (same as Step 1 above).
+2. Clone or download this repository and run the setup script:
+   ```bash
+   ./native-host/install.sh
+   ```
+3. Open the **Media Archiver** sidebar → **Settings → Tools & Updates** and click **Download yt-dlp**, **Download Deno**, and **Download FFmpeg**.
 
 ---
 
-## Developer Guide
+## Using Media Archiver
 
-### Architecture
-- `extension/` — Firefox WebExtension (Manifest V2, zero build step, ES modules).
-- `native-host/` — Python 3 native messaging bridge (`dlv_host.py`), installers, and PyInstaller build scripts.
-- `tests/` — Node and Python unit tests.
+- **Media Tab** — Lists videos, audio, and images found on the current page. Filter by type, hide tiny icons, download individual files, click **`+ MP3`** to save both the video and an MP3 copy, or click **Download All**.
+- **Download Page / Queue Playlist** — Downloads the current page's video, or expands an entire YouTube playlist into a folder named after the playlist.
+- **Queue Tab** — Downloads one item at a time with a configurable pause between items (`5s` default) and remembers your queue if you close Firefox. Automatically pauses if 3 downloads in a row fail from the same site. Click any failed item to view or copy the command and log.
+- **Settings Tab** — Change your download folder, quality preset, speed limit, delay between downloads, or enable **Use Firefox logged-in session** for sites that require sign-in.
+
+---
+
+## Manual Setup & Building from Source
+
+*(You only need this section if you want to run from source, modify the code, or build the installers yourself.)*
+
+### Running from Source (Temporary Add-on)
+1. Open `about:debugging#/runtime/this-firefox` in Firefox.
+2. Click **Load Temporary Add-on...** and select `extension/manifest.json`.
+3. Register the native host from the repo root:
+   - **Windows (PowerShell):** `powershell -ExecutionPolicy Bypass -File .\native-host\install.ps1`
+   - **Linux / macOS:** `./native-host/install.sh`
+
+### Packaging the Extension
+Zip the **contents** of `extension/` so `manifest.json` is at the root of the archive:
+- **Linux / macOS:** `cd extension && zip -r ../media-archiver.zip .`
+- **Windows (PowerShell):** `Compress-Archive -Path .\extension\* -DestinationPath .\media-archiver.zip -Force`
+
+To distribute a signed `.xpi` outside Mozilla's public store, submit `media-archiver.zip` on [addons.mozilla.org](https://addons.mozilla.org/) as **Unlisted (Self-Distributed)**.
+
+### Building the Windows Executable & Installer
+From `native-host/`:
+```powershell
+.\build_exe.ps1
+```
+Or manually with PyInstaller (keep `--console` so Firefox can talk to it over stdin/stdout):
+```bash
+cd native-host
+pip install pyinstaller
+pyinstaller --onefile --console --clean --name dlv_host dlv_host.py
+```
+To build `MediaArchiver-Host-Setup.exe`, compile `native-host/installer.iss` with [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+### Automated GitHub Releases
+Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) runs [.github/workflows/release.yml](.github/workflows/release.yml) to test, package the extension (and sign via `web-ext sign` if `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repo secrets are set), build `dlv_host.exe` + `MediaArchiver-Host-Setup.exe`, and publish a GitHub Release.
 
 ### Running Tests
 ```bash
@@ -76,44 +91,14 @@ node --test tests/test_queue.mjs
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-### Manual Build Instructions
-
-#### 1. Package the Firefox Extension (`.zip` / `.xpi`)
-Zip the **contents** of `extension/` so `manifest.json` is at the archive root:
-
-- **Linux / macOS:** `cd extension && zip -r ../media-archiver.zip .`
-- **Windows (PowerShell):** `Compress-Archive -Path .\extension\* -DestinationPath .\media-archiver.zip -Force`
-
-To distribute an `.xpi` on GitHub Releases for standard release Firefox, submit `media-archiver.zip` on [addons.mozilla.org](https://addons.mozilla.org/) as **Unlisted (Self-Distributed)** to get a Mozilla-signed `.xpi`.
-
-#### 2. Build Standalone Native Host (`dlv_host`) with PyInstaller
-Run `.\native-host\build_exe.ps1` (Windows) or `./native-host/build.sh` (Linux), or manually from `native-host/`:
-
-```bash
-cd native-host
-pip install pyinstaller
-pyinstaller --onefile --console --clean --name dlv_host dlv_host.py
-```
-
-> **Important:** Keep `--console` (do **not** use `--noconsole` / `--windowed`), because Firefox native messaging communicates with `dlv_host` over `stdin`/`stdout` pipes.
-
-#### 3. Automated Releases via GitHub Actions
-Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) triggers [release.yml](.github/workflows/release.yml), which:
-- Runs JS and Python tests.
-- Packages `media-archiver-unsigned.zip` (and automatically signs an unlisted `.xpi` via `web-ext sign` if `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets are set—note you must use a unique `gecko.id` in `extension/manifest.json` for AMO).
-- Builds `dlv_host.exe` (PyInstaller) and `MediaArchiver-Host-Setup.exe` ([installer.iss](native-host/installer.iss)) on `windows-latest`.
-- Publishes all artifacts to a GitHub Release.
-
 ---
 
 ## Disclaimers
 
-- **Intended Use & Copyright:** Media Archiver is a personal archiving utility. You are solely responsible for how you use this software and for ensuring your downloads comply with applicable copyright laws, fair use rules, and the terms of service of any websites you access. Do not use this tool to infringe intellectual property rights or circumvent DRM/access controls.
-- **No Affiliation:** This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Mozilla, Firefox, YouTube, Facebook, Reddit, `yt-dlp`, `Deno`, or `FFmpeg`.
-- **No Warranty:** This software is provided "AS IS", without warranty of any kind, express or implied.
-
----
+- **Intended Use & Copyright:** Media Archiver is a personal archiving tool. You are responsible for how you use it and for complying with copyright laws and the terms of service of any websites you visit. Do not use it to bypass DRM or access controls.
+- **No Affiliation:** Not affiliated with or endorsed by Mozilla, Firefox, YouTube, Facebook, Reddit, `yt-dlp`, `Deno`, or `FFmpeg`.
+- **No Warranty:** Provided "AS IS" without warranty of any kind.
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+[MIT License](LICENSE)
