@@ -225,6 +225,18 @@ def extract_mp3_from_video(video_path):
         return False, str(exc)
 
 
+def needs_ytdlp_update(lines):
+    text = "\n".join(lines).lower()
+    markers = (
+        "older than 90 days",
+        "error solving",
+        "signature solving failed",
+        "n challenge solving failed",
+        "yt-dlp -u",
+    )
+    return any(m in text for m in markers)
+
+
 def format_cmd(cmd):
     if sys.platform == "win32":
         return subprocess.list2cmdline(cmd)
@@ -412,6 +424,7 @@ def run_download(
             "error": err_detail,
             "command": cmd_str,
             "details": "\n".join(last_lines),
+            "updateSuggested": needs_ytdlp_update(last_lines),
         })
 
 
@@ -485,6 +498,55 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False):
         send_message({"type": "playlistError", "requestId": request_id, "error": str(exc)})
 
 
+def handle_update_tool(request_id, target, channel="stable", deno_path=""):
+    env = build_subprocess_env()
+    if target == "deno":
+        deno_exe = resolve_deno_executable(deno_path) or shutil.which("deno", path=env.get("PATH"))
+        if not deno_exe:
+            send_message({
+                "type": "toolUpdated",
+                "requestId": request_id,
+                "target": target,
+                "ok": False,
+                "output": "deno executable not found in PATH",
+            })
+            return
+        cmd = [deno_exe, "upgrade"]
+    else:
+        cmd = ["yt-dlp", "--update-to", "nightly"] if channel == "nightly" else ["yt-dlp", "-U"]
+
+    try:
+        res = subprocess.run(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+            env=env,
+        )
+        output = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
+        ok = res.returncode == 0
+        if target == "yt-dlp" and ok:
+            handle_ping()
+        send_message({
+            "type": "toolUpdated",
+            "requestId": request_id,
+            "target": target,
+            "ok": ok,
+            "output": output or (f"{target} updated" if ok else f"Exited with code {res.returncode}"),
+        })
+    except Exception as exc:
+        send_message({
+            "type": "toolUpdated",
+            "requestId": request_id,
+            "target": target,
+            "ok": False,
+            "output": str(exc),
+        })
+
+
 def handle_cancel(item_id):
     global _cancel_requested
     with _proc_lock:
@@ -534,6 +596,18 @@ def main():
                     msg.get("requestId"),
                     msg.get("url"),
                     bool(msg.get("useBrowserCookies", False)),
+                ),
+                daemon=True,
+            )
+            t.start()
+        elif msg_type == "updateTool":
+            t = threading.Thread(
+                target=handle_update_tool,
+                args=(
+                    msg.get("requestId"),
+                    msg.get("target", "yt-dlp"),
+                    msg.get("channel", "stable"),
+                    msg.get("denoPath", ""),
                 ),
                 daemon=True,
             )

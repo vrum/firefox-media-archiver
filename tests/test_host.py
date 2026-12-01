@@ -80,6 +80,11 @@ class TestDlvHost(unittest.TestCase):
             ],
         )
 
+    def test_needs_ytdlp_update(self):
+        self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: [youtube] [jsc] Error solving 2 challenge requests"]))
+        self.assertTrue(dlv_host.needs_ytdlp_update(["WARNING: Your yt-dlp version is older than 90 days!"]))
+        self.assertFalse(dlv_host.needs_ytdlp_update(["ERROR: HTTP Error 404: Not Found"]))
+
     def test_native_messaging_ping_roundtrip(self):
         host_path = os.path.join(os.path.dirname(__file__), "..", "native-host", "dlv_host.py")
         req = json.dumps({"type": "ping"}).encode("utf-8")

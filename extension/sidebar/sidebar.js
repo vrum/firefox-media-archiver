@@ -4,6 +4,7 @@ let appState = {
   queue: [],
   paused: false,
   pauseReason: "",
+  updateSuggested: false,
   settings: {},
   nativeStatus: { connected: false },
   cooldownUntil: 0,
@@ -49,6 +50,10 @@ const retryFailedBtn = document.getElementById("retryFailedBtn");
 const clearCompletedBtn = document.getElementById("clearCompletedBtn");
 const clearAllBtn = document.getElementById("clearAllBtn");
 const pauseReasonBanner = document.getElementById("pauseReasonBanner");
+const updatePromptBanner = document.getElementById("updatePromptBanner");
+const promptUpdateYtdlpBtn = document.getElementById("promptUpdateYtdlpBtn");
+const promptUpdateNightlyBtn = document.getElementById("promptUpdateNightlyBtn");
+const dismissUpdatePromptBtn = document.getElementById("dismissUpdatePromptBtn");
 const cooldownBanner = document.getElementById("cooldownBanner");
 const queueListEl = document.getElementById("queueList");
 
@@ -62,6 +67,10 @@ const directSubfolderInput = document.getElementById("directSubfolderInput");
 const autoResumeCheckbox = document.getElementById("autoResumeCheckbox");
 const useBrowserCookiesCheckbox = document.getElementById("useBrowserCookiesCheckbox");
 const settingsSavedMsg = document.getElementById("settingsSavedMsg");
+const updateYtdlpBtn = document.getElementById("updateYtdlpBtn");
+const updateYtdlpNightlyBtn = document.getElementById("updateYtdlpNightlyBtn");
+const updateDenoBtn = document.getElementById("updateDenoBtn");
+const toolUpdateOutput = document.getElementById("toolUpdateOutput");
 
 // --- Helpers ---
 
@@ -269,6 +278,7 @@ function renderQueueList() {
     pauseReasonBanner.hidden = true;
     pauseReasonBanner.textContent = "";
   }
+  updatePromptBanner.hidden = !appState.updateSuggested;
   renderCooldownBanner();
   queueListEl.textContent = "";
 
@@ -668,12 +678,49 @@ settingsForm.addEventListener("submit", async (e) => {
   }, 2000);
 });
 
+async function runToolUpdate(target, channel = "stable", triggerBtn = null) {
+  const btns = [
+    promptUpdateYtdlpBtn,
+    promptUpdateNightlyBtn,
+    updateYtdlpBtn,
+    updateYtdlpNightlyBtn,
+    updateDenoBtn,
+  ];
+  for (const b of btns) b.disabled = true;
+  const origLabel = triggerBtn ? triggerBtn.textContent : "";
+  if (triggerBtn) triggerBtn.textContent = "Updating...";
+
+  toolUpdateOutput.hidden = false;
+  toolUpdateOutput.textContent = `Running ${target} update (${channel})...`;
+
+  try {
+    const res = await browser.runtime.sendMessage({ type: "updateTool", target, channel });
+    toolUpdateOutput.textContent = res.output || (res.ok ? "Updated!" : "Update failed");
+  } catch (err) {
+    toolUpdateOutput.textContent = err.message || "Update failed";
+  } finally {
+    if (triggerBtn) triggerBtn.textContent = origLabel;
+    for (const b of btns) b.disabled = false;
+  }
+}
+
+promptUpdateYtdlpBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "stable", promptUpdateYtdlpBtn));
+promptUpdateNightlyBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "nightly", promptUpdateNightlyBtn));
+dismissUpdatePromptBtn.addEventListener("click", () => {
+  browser.runtime.sendMessage({ type: "dismissUpdatePrompt" });
+});
+
+updateYtdlpBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "stable", updateYtdlpBtn));
+updateYtdlpNightlyBtn.addEventListener("click", () => runToolUpdate("yt-dlp", "nightly", updateYtdlpNightlyBtn));
+updateDenoBtn.addEventListener("click", () => runToolUpdate("deno", "stable", updateDenoBtn));
+
 // Live updates from background
 browser.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === "stateUpdated") {
     appState.queue = msg.queue || [];
     appState.paused = Boolean(msg.paused);
     appState.pauseReason = msg.pauseReason || "";
+    appState.updateSuggested = Boolean(msg.updateSuggested);
     appState.settings = msg.settings || appState.settings;
     appState.nativeStatus = msg.nativeStatus || appState.nativeStatus;
     appState.cooldownUntil = msg.cooldownUntil || 0;

@@ -34,8 +34,10 @@ let isProcessing = false;
 let cooldownTimer = null;
 let cooldownUntil = 0;
 let pauseReason = "";
+let updateSuggested = false;
 const consecutiveFailures = new Map();
 const pendingPlaylistRequests = new Map();
+const pendingToolUpdates = new Map();
 const tabMedia = new Map(); // tabId -> Map<url, item>
 
 // --- Persistence & Broadcast ---
@@ -56,6 +58,7 @@ function broadcastState() {
       queue: state.queue,
       paused: state.paused,
       pauseReason,
+      updateSuggested,
       settings: state.settings,
       nativeStatus,
       cooldownUntil,
@@ -190,6 +193,19 @@ async function handleNativeMessage(msg) {
     return;
   }
 
+  if (msg.type === "toolUpdated") {
+    const pending = pendingToolUpdates.get(msg.requestId);
+    if (msg.target === "yt-dlp" && msg.ok) {
+      updateSuggested = false;
+      broadcastState();
+    }
+    if (pending) {
+      pendingToolUpdates.delete(msg.requestId);
+      pending.resolve(msg);
+    }
+    return;
+  }
+
   const { id } = msg;
   if (!id) return;
 
@@ -240,6 +256,7 @@ async function handleNativeMessage(msg) {
   if (msg.type === "error") {
     const failedItem = state.queue.find((q) => q.id === id);
     if (failedItem) recordDownloadFailure(failedItem.url);
+    if (msg.updateSuggested) updateSuggested = true;
     state.queue = updateQueueItem(state.queue, id, {
       status: "failed",
       speed: "",
@@ -574,10 +591,55 @@ browser.runtime.onMessage.addListener((msg) => {
         queue: state.queue,
         paused: state.paused,
         pauseReason,
+        updateSuggested,
         settings: state.settings,
         nativeStatus,
         cooldownUntil,
       });
+
+    case "dismissUpdatePrompt":
+      updateSuggested = false;
+      broadcastState();
+      return Promise.resolve({ ok: true });
+
+    case "updateTool": {
+      const port = ensureNativePort();
+      if (!port) {
+        return Promise.reject(new Error(nativeStatus.error || "Native host (dlv_host) is not connected"));
+      }
+      const requestId = `upd-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pendingToolUpdates.delete(requestId);
+          reject(new Error("Timed out waiting for update"));
+        }, 125000);
+
+        pendingToolUpdates.set(requestId, {
+          resolve: (res) => {
+            clearTimeout(timer);
+            resolve(res);
+          },
+          reject: (err) => {
+            clearTimeout(timer);
+            reject(err);
+          },
+        });
+
+        try {
+          port.postMessage({
+            type: "updateTool",
+            requestId,
+            target: msg.target || "yt-dlp",
+            channel: msg.channel || "stable",
+            denoPath: state.settings.denoPath || "",
+          });
+        } catch (err) {
+          clearTimeout(timer);
+          pendingToolUpdates.delete(requestId);
+          reject(err);
+        }
+      });
+    }
 
     case "expandPlaylist": {
       const port = ensureNativePort();
