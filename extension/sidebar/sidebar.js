@@ -32,6 +32,14 @@ const playlistActionsEl = document.getElementById("playlistActions");
 const queuePlaylistBtn = document.getElementById("queuePlaylistBtn");
 const queuePlaylistMp3Btn = document.getElementById("queuePlaylistMp3Btn");
 
+const setupBanner = document.getElementById("setupBanner");
+const setupBannerText = document.getElementById("setupBannerText");
+const setupDownloadHostLink = document.getElementById("setupDownloadHostLink");
+const setupOpenSettingsBtn = document.getElementById("setupOpenSettingsBtn");
+const setupRecheckBtn = document.getElementById("setupRecheckBtn");
+const setupDismissBtn = document.getElementById("setupDismissBtn");
+let setupBannerDismissed = false;
+
 const tabButtons = document.querySelectorAll(".tab");
 const tabPanels = document.querySelectorAll(".tab-panel");
 const mediaCountBadge = document.getElementById("mediaCountBadge");
@@ -170,6 +178,41 @@ function renderHeader() {
 
   const plInfo = extractYouTubePlaylistInfo(pageData.pageUrl);
   playlistActionsEl.hidden = !plInfo;
+
+  renderSetupBanner(ns);
+}
+
+function renderSetupBanner(ns) {
+  if (setupBannerDismissed) {
+    setupBanner.hidden = true;
+    return;
+  }
+
+  if (!ns.connected) {
+    setupBanner.hidden = false;
+    setupBannerText.textContent =
+      "Direct image/video downloads work now. For streaming sites & playlists, install the helper app (marf_host) from GitHub Releases:";
+    setupDownloadHostLink.hidden = false;
+    setupRecheckBtn.hidden = false;
+    setupOpenSettingsBtn.hidden = true;
+    return;
+  }
+
+  const missing = [];
+  if (!ns.ytdlpVersion) missing.push("yt-dlp");
+  if (!ns.deno) missing.push("Deno");
+  if (!ns.ffmpeg) missing.push("FFmpeg");
+
+  if (missing.length > 0) {
+    setupBanner.hidden = false;
+    setupBannerText.textContent = `Almost ready! Open Settings and click Download for: ${missing.join(", ")}.`;
+    setupDownloadHostLink.hidden = true;
+    setupRecheckBtn.hidden = true;
+    setupOpenSettingsBtn.hidden = false;
+    return;
+  }
+
+  setupBanner.hidden = true;
 }
 
 function renderMediaList() {
@@ -595,13 +638,30 @@ async function scanCurrentTab() {
 
 // --- Event Listeners ---
 
+function switchTab(target) {
+  for (const b of tabButtons) b.classList.toggle("active", b.dataset.tab === target);
+  for (const p of tabPanels) p.classList.toggle("active", p.id === `tab-${target}`);
+}
+
 for (const btn of tabButtons) {
   btn.addEventListener("click", () => {
-    const target = btn.dataset.tab;
-    for (const b of tabButtons) b.classList.toggle("active", b === btn);
-    for (const p of tabPanels) p.classList.toggle("active", p.id === `tab-${target}`);
+    switchTab(btn.dataset.tab);
   });
 }
+
+setupOpenSettingsBtn.addEventListener("click", () => {
+  switchTab("settings");
+});
+
+setupRecheckBtn.addEventListener("click", () => {
+  nativeStatusText.textContent = "yt-dlp: checking...";
+  browser.runtime.sendMessage({ type: "pingNative" });
+});
+
+setupDismissBtn.addEventListener("click", () => {
+  setupBannerDismissed = true;
+  setupBanner.hidden = true;
+});
 
 for (const pill of kindFilterButtons) {
   pill.addEventListener("click", () => {

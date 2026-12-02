@@ -502,6 +502,30 @@ body {
   gap: 6px;
 }
 
+.setup-banner {
+  padding: 8px 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text);
+  background: rgba(37, 99, 235, 0.09);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setup-banner-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.setup-banner a.btn {
+  text-decoration: none;
+  display: inline-block;
+}
+
 .update-banner-actions,
 .tool-update-actions,
 .tool-status-row {
