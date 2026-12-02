@@ -212,6 +212,23 @@ export function prefersYtDlp(rawUrl) {
 }
 
 /**
+ * Return true if currentVersion is missing or strictly older than minVersion (e.g. "1.0.8" < "1.0.9").
+ */
+export function isVersionOlder(currentVersion, minVersion) {
+  if (!currentVersion || typeof currentVersion !== "string") return true;
+  const cur = currentVersion.trim().split(".").map((n) => parseInt(n, 10) || 0);
+  const min = minVersion.trim().split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(cur.length, min.length);
+  for (let i = 0; i < len; i += 1) {
+    const a = cur[i] || 0;
+    const b = min[i] || 0;
+    if (a < b) return true;
+    if (a > b) return false;
+  }
+  return false;
+}
+
+/**
  * Format bytes into human-readable string.
  */
 export function formatBytes(bytes) {

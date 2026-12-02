@@ -39,6 +39,7 @@ import time
 import urllib.request
 import zipfile
 
+HOST_VERSION = "1.0.9"
 LOG_PATH = os.path.join(tempfile.gettempdir(), "marf_host.log")
 
 
@@ -347,6 +348,7 @@ def handle_ping():
     send_message(
         {
             "type": "pong",
+            "host_version": HOST_VERSION,
             "ytdlp_version": version,
             "deno": bool(deno_path),
             "ffmpeg": bool(ffmpeg_path),
@@ -717,7 +719,94 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False, deno_path
         send_message({"type": "playlistError", "requestId": request_id, "error": str(exc)})
 
 
+def handle_self_update(request_id):
+    """Download the latest marf_host binary (or script) and replace in place."""
+    is_frozen = bool(getattr(sys, "frozen", False))
+    if is_frozen and sys.platform == "win32":
+        url = "https://github.com/vrum/firefox-media-archiver/releases/latest/download/marf_host.exe"
+        target_path = sys.executable
+    else:
+        url = "https://raw.githubusercontent.com/vrum/firefox-media-archiver/main/native-host/marf_host.py"
+        target_path = os.path.abspath(__file__)
+
+    tmp_new = target_path + ".new"
+    tmp_old = target_path + ".old"
+
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "marf-native-host/1.0"})
+        send_message({
+            "type": "toolProgress",
+            "requestId": request_id,
+            "target": "marf_host",
+            "statusLine": "Downloading latest marf_host...",
+        })
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_new, "wb") as out_f:
+            total = int(resp.headers.get("Content-Length") or 0)
+            downloaded = 0
+            last_report = 0.0
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out_f.write(chunk)
+                downloaded += len(chunk)
+                now = time.monotonic()
+                if now - last_report >= 0.35:
+                    last_report = now
+                    mb_done = downloaded / (1024 * 1024)
+                    if total > 0:
+                        pct = int((downloaded * 100) / total)
+                        status_line = f"Downloading marf_host: {mb_done:.1f} / {total / (1024 * 1024):.1f} MB ({pct}%)"
+                    else:
+                        status_line = f"Downloading marf_host: {mb_done:.1f} MB"
+                    send_message({
+                        "type": "toolProgress",
+                        "requestId": request_id,
+                        "target": "marf_host",
+                        "statusLine": status_line,
+                    })
+
+        if sys.platform != "win32":
+            os.chmod(tmp_new, 0o755)
+
+        if is_frozen and sys.platform == "win32":
+            # Windows allows renaming a running .exe so the new binary can take its place.
+            if os.path.exists(tmp_old):
+                try:
+                    os.remove(tmp_old)
+                except Exception:
+                    pass
+            os.replace(target_path, tmp_old)
+            os.replace(tmp_new, target_path)
+        else:
+            os.replace(tmp_new, target_path)
+
+        send_message({
+            "type": "toolUpdated",
+            "requestId": request_id,
+            "target": "marf_host",
+            "ok": True,
+            "output": "Updated marf_host; reconnecting...",
+        })
+    except Exception as exc:
+        if os.path.exists(tmp_new):
+            try:
+                os.remove(tmp_new)
+            except Exception:
+                pass
+        send_message({
+            "type": "toolUpdated",
+            "requestId": request_id,
+            "target": "marf_host",
+            "ok": False,
+            "output": f"Failed to update marf_host: {exc}",
+        })
+
+
 def handle_update_tool(request_id, target, channel="stable", deno_path=""):
+    if target == "marf_host":
+        handle_self_update(request_id)
+        return
     if target == "ffmpeg":
         # FFmpeg has no built-in self-updater; re-fetch the latest static build.
         handle_install_tool(request_id, "ffmpeg")
@@ -966,6 +1055,14 @@ def handle_cancel(item_id):
 
 
 def main():
+    if getattr(sys, "frozen", False):
+        old_exe = sys.executable + ".old"
+        if os.path.exists(old_exe):
+            try:
+                os.remove(old_exe)
+            except Exception:
+                pass
+
     try:
         if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 512 * 1024:
             os.replace(LOG_PATH, LOG_PATH + ".1")

@@ -22,6 +22,7 @@ let state = {
 
 let nativeStatus = {
   connected: false,
+  hostVersion: "",
   ytdlpVersion: null,
   deno: false,
   ffmpeg: false,
@@ -117,6 +118,7 @@ function ensureNativePort() {
       nativePort = null;
       nativeStatus = {
         connected: false,
+        hostVersion: "",
         ytdlpVersion: null,
         deno: false,
         ffmpeg: false,
@@ -174,6 +176,7 @@ async function handleNativeMessage(msg) {
   if (msg.type === "pong") {
     nativeStatus = {
       connected: true,
+      hostVersion: msg.host_version || "",
       ytdlpVersion: msg.ytdlp_version || "unknown",
       deno: Boolean(msg.deno),
       ffmpeg: Boolean(msg.ffmpeg),
@@ -213,6 +216,10 @@ async function handleNativeMessage(msg) {
     if (msg.target === "yt-dlp" && msg.ok) {
       updateSuggested = false;
       broadcastState();
+    }
+    if (msg.target === "marf_host" && msg.ok) {
+      disconnectNative();
+      pingNativeHost();
     }
     if (pending) {
       pendingToolUpdates.delete(msg.requestId);

@@ -167,6 +167,7 @@ class TestDlvHost(unittest.TestCase):
         resp_len = struct.unpack("<I", proc.stdout[:4])[0]
         resp = json.loads(proc.stdout[4 : 4 + resp_len].decode("utf-8"))
         self.assertEqual(resp["type"], "pong")
+        self.assertIn("host_version", resp)
         self.assertIn("tools_dir", resp)
         self.assertIn("deno", resp)
         self.assertIn("ffmpeg", resp)

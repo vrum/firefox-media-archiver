@@ -1,4 +1,6 @@
-import { extractYouTubePlaylistInfo, formatBytes, isHttpUrl } from "../shared/media-utils.js";
+import { extractYouTubePlaylistInfo, formatBytes, isHttpUrl, isVersionOlder } from "../shared/media-utils.js";
+
+const MIN_HOST_VERSION = "1.0.9";
 
 let appState = {
   queue: [],
@@ -34,6 +36,7 @@ const queuePlaylistMp3Btn = document.getElementById("queuePlaylistMp3Btn");
 
 const setupBanner = document.getElementById("setupBanner");
 const setupBannerText = document.getElementById("setupBannerText");
+const setupUpdateHostBtn = document.getElementById("setupUpdateHostBtn");
 const setupDownloadHostLink = document.getElementById("setupDownloadHostLink");
 const setupOpenSettingsBtn = document.getElementById("setupOpenSettingsBtn");
 const setupRecheckBtn = document.getElementById("setupRecheckBtn");
@@ -192,8 +195,20 @@ function renderSetupBanner(ns) {
     setupBanner.hidden = false;
     setupBannerText.textContent =
       "Direct image/video downloads work now. For streaming sites & playlists, install the helper app (marf_host) from GitHub Releases:";
+    setupUpdateHostBtn.hidden = true;
     setupDownloadHostLink.hidden = false;
     setupRecheckBtn.hidden = false;
+    setupOpenSettingsBtn.hidden = true;
+    return;
+  }
+
+  if (isVersionOlder(ns.hostVersion, MIN_HOST_VERSION)) {
+    setupBanner.hidden = false;
+    const curLabel = ns.hostVersion ? `v${ns.hostVersion}` : "older version";
+    setupBannerText.textContent = `Helper app update available (${curLabel} -> v${MIN_HOST_VERSION}). Update the binary directly:`;
+    setupUpdateHostBtn.hidden = false;
+    setupDownloadHostLink.hidden = true;
+    setupRecheckBtn.hidden = true;
     setupOpenSettingsBtn.hidden = true;
     return;
   }
@@ -206,6 +221,7 @@ function renderSetupBanner(ns) {
   if (missing.length > 0) {
     setupBanner.hidden = false;
     setupBannerText.textContent = `Almost ready! Open Settings and click Download for: ${missing.join(", ")}.`;
+    setupUpdateHostBtn.hidden = true;
     setupDownloadHostLink.hidden = true;
     setupRecheckBtn.hidden = true;
     setupOpenSettingsBtn.hidden = false;
@@ -648,6 +664,23 @@ for (const btn of tabButtons) {
     switchTab(btn.dataset.tab);
   });
 }
+
+setupUpdateHostBtn.addEventListener("click", async () => {
+  setupUpdateHostBtn.disabled = true;
+  const origText = setupUpdateHostBtn.textContent;
+  setupUpdateHostBtn.textContent = "Updating...";
+  try {
+    const res = await browser.runtime.sendMessage({ type: "updateTool", target: "marf_host", channel: "stable" });
+    if (!res.ok) {
+      setupBannerText.textContent = res.output || "Update failed";
+    }
+  } catch (err) {
+    setupBannerText.textContent = err.message || "Update failed";
+  } finally {
+    setupUpdateHostBtn.textContent = origText;
+    setupUpdateHostBtn.disabled = false;
+  }
+});
 
 setupOpenSettingsBtn.addEventListener("click", () => {
   switchTab("settings");

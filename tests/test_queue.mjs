@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyMedia, deriveFilename, extractYouTubePlaylistInfo, formatBytes, getSourceHost, isHttpUrl, isMediaSegmentUrl, prefersYtDlp, sanitizeFilename } from "../extension/shared/media-utils.js";
+import { classifyMedia, deriveFilename, extractYouTubePlaylistInfo, formatBytes, getSourceHost, isHttpUrl, isMediaSegmentUrl, isVersionOlder, prefersYtDlp, sanitizeFilename } from "../extension/shared/media-utils.js";
 import {
   clearCompletedItems,
   enqueueItems,
@@ -64,6 +64,10 @@ test("extractYouTubePlaylistInfo detects playlist and watch-in-playlist URLs", (
   assert.equal(prefersYtDlp("https://vod-progressive.akamaized.net/exp=1/file.mp4"), false);
   assert.equal(prefersYtDlp("https://fpdl.vimeocdn.com/vimeo-prod/video.mp4"), true);
   assert.equal(prefersYtDlp("https://cdn.example.com/master.m3u8"), true);
+  assert.equal(isVersionOlder("", "1.0.9"), true);
+  assert.equal(isVersionOlder("1.0.8", "1.0.9"), true);
+  assert.equal(isVersionOlder("1.0.9", "1.0.9"), false);
+  assert.equal(isVersionOlder("1.0.10", "1.0.9"), false);
 });
 
 test("queue-store enqueues, deduplicates active items, and recovers interrupted downloads", () => {
