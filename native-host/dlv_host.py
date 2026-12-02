@@ -613,8 +613,8 @@ def run_download(
                 entry["mp3"] = mp3_filename
             append_metadata_entry(expanded_dir, entry)
 
-        log_debug(f"[{item_id}] completed")
         resolved_file = final_filepath or (os.path.join(expanded_dir, last_filename) if last_filename else "")
+        log_debug(f"[{item_id}] completed filePath={resolved_file!r} folderPath={expanded_dir!r}")
         payload = {"type": "completed", "id": item_id, "folderPath": expanded_dir}
         if last_filename:
             payload["filename"] = last_filename
@@ -918,7 +918,9 @@ def handle_open_folder(output_dir):
 def handle_open_file(file_path, fallback_dir=""):
     """Open a downloaded file in the OS default application (or fallback to its folder)."""
     expanded = os.path.expanduser(file_path) if file_path else ""
-    if not expanded or not os.path.exists(expanded):
+    exists = bool(expanded and os.path.exists(expanded))
+    log_debug(f"open_file: file_path={file_path!r} exists={exists} fallback_dir={fallback_dir!r}")
+    if not exists:
         if fallback_dir:
             handle_open_folder(fallback_dir)
         return
