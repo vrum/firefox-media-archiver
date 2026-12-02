@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "native-host"))
-import dlv_host  # noqa: E402
+import marf_host as dlv_host  # noqa: E402
 
 
 class TestDlvHost(unittest.TestCase):
@@ -150,7 +150,7 @@ class TestDlvHost(unittest.TestCase):
         self.assertFalse(dlv_host.needs_ytdlp_update(["ERROR: HTTP Error 404: Not Found"]))
 
     def test_native_messaging_ping_roundtrip(self):
-        host_path = os.path.join(os.path.dirname(__file__), "..", "native-host", "dlv_host.py")
+        host_path = os.path.join(os.path.dirname(__file__), "..", "native-host", "marf_host.py")
         req = json.dumps({"type": "ping"}).encode("utf-8")
         framed_in = struct.pack("<I", len(req)) + req
 

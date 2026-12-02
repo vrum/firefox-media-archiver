@@ -143,7 +143,7 @@ function renderHeader() {
     nativeStatusBtn.classList.add("status-online");
     nativeStatusBtn.classList.remove("status-offline");
     nativeStatusText.textContent = ns.ytdlpVersion ? `yt-dlp ${ns.ytdlpVersion}` : "host ready (no yt-dlp)";
-    nativeStatusBtn.title = `Connected to dlv_host (deno: ${ns.deno ? "yes" : "no"}, ffmpeg: ${ns.ffmpeg ? "yes" : "no"}). Click to re-check.`;
+    nativeStatusBtn.title = `Connected to marf_host (deno: ${ns.deno ? "yes" : "no"}, ffmpeg: ${ns.ffmpeg ? "yes" : "no"}). Click to re-check.`;
   } else {
     nativeStatusBtn.classList.remove("status-online");
     nativeStatusBtn.classList.add("status-offline");

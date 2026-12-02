@@ -1,12 +1,12 @@
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$DistExe = Join-Path $ScriptDir "dist\dlv_host.exe"
-$LocalExe = Join-Path $ScriptDir "dlv_host.exe"
-$HostBat = Join-Path $ScriptDir "dlv_host.bat"
-$ManifestDir = Join-Path $env:LOCALAPPDATA "dlv_host"
-$ManifestPath = Join-Path $ManifestDir "dlv_host.json"
-$RegPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\dlv_host"
+$DistExe = Join-Path $ScriptDir "dist\marf_host.exe"
+$LocalExe = Join-Path $ScriptDir "marf_host.exe"
+$HostBat = Join-Path $ScriptDir "marf_host.bat"
+$ManifestDir = Join-Path $env:LOCALAPPDATA "marf_host"
+$ManifestPath = Join-Path $ManifestDir "marf_host.json"
+$RegPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\marf_host"
 
 if (Test-Path $DistExe) {
     $HostTarget = $DistExe
@@ -15,14 +15,14 @@ if (Test-Path $DistExe) {
 } elseif (Test-Path $HostBat) {
     $HostTarget = $HostBat
 } else {
-    throw "Could not find dlv_host.exe or dlv_host.bat in $ScriptDir"
+    throw "Could not find marf_host.exe or marf_host.bat in $ScriptDir"
 }
 
 New-Item -ItemType Directory -Path $ManifestDir -Force | Out-Null
 
 $Manifest = @{
-    name               = "dlv_host"
-    description        = "Media Archiver (DLV) Firefox extension native messaging host for yt-dlp"
+    name               = "marf_host"
+    description        = "Media Archiver Firefox extension native messaging host for yt-dlp"
     path               = $HostTarget
     type               = "stdio"
     allowed_extensions = @("media-archiver@vrum.github.io")

@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Build dlv_host.exe with PyInstaller
+      - name: Build marf_host.exe with PyInstaller
         shell: pwsh
         run: .\native-host\build_exe.ps1
       - name: Build MediaArchiver-Host-Setup.exe with Inno Setup
@@ -86,7 +86,7 @@ jobs:
         with:
           name: windows-host-artifacts
           path: |
-            native-host/dist/dlv_host.exe
+            native-host/dist/marf_host.exe
             native-host/dist/MediaArchiver-Host-Setup.exe
 
   release:

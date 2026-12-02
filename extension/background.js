@@ -11,7 +11,7 @@ import {
   updateQueueItem,
 } from "./shared/queue-store.js";
 
-const NATIVE_HOST_NAME = "dlv_host";
+const NATIVE_HOST_NAME = "marf_host";
 const MAX_SNIFFED_PER_TAB = 250;
 
 let state = {
@@ -342,7 +342,7 @@ async function processQueue() {
     if (!port) {
       state.queue = updateQueueItem(state.queue, next.id, {
         status: "failed",
-        error: nativeStatus.error || "Native host (dlv_host) is not installed or unreachable",
+        error: nativeStatus.error || "Native host (marf_host) is not installed or unreachable",
       }).queue;
       isProcessing = false;
       await saveState();
@@ -627,7 +627,7 @@ browser.runtime.onMessage.addListener((msg) => {
     case "updateTool": {
       const port = ensureNativePort();
       if (!port) {
-        return Promise.reject(new Error(nativeStatus.error || "Native host (dlv_host) is not connected"));
+        return Promise.reject(new Error(nativeStatus.error || "Native host (marf_host) is not connected"));
       }
       const requestId = `upd-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       return new Promise((resolve, reject) => {
@@ -666,7 +666,7 @@ browser.runtime.onMessage.addListener((msg) => {
     case "expandPlaylist": {
       const port = ensureNativePort();
       if (!port) {
-        return Promise.reject(new Error(nativeStatus.error || "Native host (dlv_host) is not connected"));
+        return Promise.reject(new Error(nativeStatus.error || "Native host (marf_host) is not connected"));
       }
       const requestId = `pl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       return new Promise((resolve, reject) => {
@@ -812,7 +812,7 @@ browser.runtime.onMessage.addListener((msg) => {
       if (active) {
         if (active.backend === "yt-dlp" && nativePort) {
           nativePort.postMessage({ type: "cancel", id: active.id });
-          // Keep isProcessing = true until dlv_host emits "cancelled" so the next job cannot race.
+          // Keep isProcessing = true until marf_host emits "cancelled" so the next job cannot race.
         } else {
           if (active.backend === "direct" && active.browserDownloadId != null) {
             browser.downloads.cancel(active.browserDownloadId).catch(() => {});

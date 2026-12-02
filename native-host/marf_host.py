@@ -39,7 +39,7 @@ import time
 import urllib.request
 import zipfile
 
-LOG_PATH = os.path.join(tempfile.gettempdir(), "dlv_host.log")
+LOG_PATH = os.path.join(tempfile.gettempdir(), "marf_host.log")
 
 
 def log_debug(msg):
@@ -131,11 +131,11 @@ FILEPATH_MARKER = "__DLV_FILEPATH__:"
 
 
 def get_tools_dir():
-    """Return the user-writable directory where DLV stores managed yt-dlp/deno binaries."""
+    """Return the user-writable directory where Media Archiver stores managed yt-dlp/deno/ffmpeg binaries."""
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-        return os.path.join(base, "dlv_host", "bin")
-    return os.path.join(os.path.expanduser("~"), ".local", "share", "dlv", "bin")
+        return os.path.join(base, "marf_host", "bin")
+    return os.path.join(os.path.expanduser("~"), ".local", "share", "marf_host", "bin")
 
 
 def get_tool_download_spec(target, platform_name=sys.platform, machine=None):

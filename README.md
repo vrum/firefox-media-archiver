@@ -12,7 +12,7 @@ Direct image and plain video downloads work right after Step 1. Steps 2 and 3 ad
 1. Download the signed **`.xpi`** file from the [Latest GitHub Release](https://github.com/vrum/firefox-media-archiver/releases/latest).
 2. Drag and drop the `.xpi` file onto an open Firefox window (or open it with `Ctrl+O` in Firefox) and click **Add**.
 
-### Step 2: Install the Helper App (`dlv_host`)
+### Step 2: Install the Helper App (`marf_host`)
 Firefox add-ons aren't allowed to run local programs on their own, so a small helper app bridges Firefox to your downloader tools:
 1. Download **`MediaArchiver-Host-Setup.exe`** from the [Latest GitHub Release](https://github.com/vrum/firefox-media-archiver/releases/latest).
 2. Run it (no Python or admin rights needed).
@@ -78,12 +78,12 @@ Or manually with PyInstaller (keep `--console` so Firefox can talk to it over st
 ```bash
 cd native-host
 pip install pyinstaller
-pyinstaller --onefile --console --clean --name dlv_host dlv_host.py
+pyinstaller --onefile --console --clean --name marf_host marf_host.py
 ```
 To build `MediaArchiver-Host-Setup.exe`, compile `native-host/installer.iss` with [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ### Automated GitHub Releases
-Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) runs [.github/workflows/release.yml](.github/workflows/release.yml) to test, package the extension (and sign via `web-ext sign` if `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repo secrets are set), build `dlv_host.exe` + `MediaArchiver-Host-Setup.exe`, and publish a GitHub Release.
+Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) runs [.github/workflows/release.yml](.github/workflows/release.yml) to test, package the extension (and sign via `web-ext sign` if `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repo secrets are set), build `marf_host.exe` + `MediaArchiver-Host-Setup.exe`, and publish a GitHub Release.
 
 ### Running Tests
 ```bash
