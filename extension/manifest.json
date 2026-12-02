@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Media Archiver",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "author": "vrum",
   "homepage_url": "https://github.com/vrum/firefox-media-archiver",
   "description": "Download videos, audio, and images from web pages via browser downloads or yt-dlp, with a persistent queue in the sidebar.",

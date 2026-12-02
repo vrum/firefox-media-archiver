@@ -3,7 +3,7 @@
 
 [Setup]
 AppName=Media Archiver Native Host
-AppVersion=1.0.8
+AppVersion=1.0.9
 AppPublisher=Media Archiver
 DefaultDirName={localappdata}\marf_host
 DisableProgramGroupPage=yes
