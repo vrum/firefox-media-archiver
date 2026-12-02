@@ -29,6 +29,10 @@
         {
           "version": "1.0.9",
           "update_link": "https://github.com/vrum/firefox-media-archiver/releases/download/v1.0.9/ef854fb6e31d4f6ab450-1.0.9.xpi"
+        },
+        {
+          "version": "1.0.10",
+          "update_link": "https://github.com/vrum/firefox-media-archiver/releases/download/v1.0.10/ef854fb6e31d4f6ab450-1.0.10.xpi"
         }
       ]
     }
