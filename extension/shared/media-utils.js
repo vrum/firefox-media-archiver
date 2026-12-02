@@ -193,6 +193,25 @@ export function getSourceHost(rawUrl) {
 }
 
 /**
+ * Return true if the URL should be routed through yt-dlp instead of direct browser downloads.
+ */
+export function prefersYtDlp(rawUrl) {
+  if (classifyMedia(rawUrl).isStream) return true;
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    return (
+      host === "vimeo.com" ||
+      host.endsWith(".vimeo.com") ||
+      host === "vimeocdn.com" ||
+      host.endsWith(".vimeocdn.com") ||
+      host === "v.redd.it"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Format bytes into human-readable string.
  */
 export function formatBytes(bytes) {

@@ -263,6 +263,7 @@ def build_ytdlp_cmd(
     deno_path="",
     playlist_subdir="",
     use_download_archive=False,
+    referer="",
 ):
     """Build the yt-dlp CLI argument list and return (cmd, expanded_output_dir)."""
     url = normalize_ytdlp_url(url)
@@ -292,6 +293,9 @@ def build_ytdlp_cmd(
 
     if use_browser_cookies:
         cmd.extend(["--cookies-from-browser", "firefox"])
+
+    if referer and referer.startswith(("http://", "https://")) and referer != url:
+        cmd.extend(["--referer", referer])
 
     if rate_limit and re.fullmatch(r"\d+(?:\.\d+)?[KMGkmg]?", str(rate_limit).strip()):
         cmd.extend(["--limit-rate", str(rate_limit).strip()])
@@ -459,6 +463,7 @@ def run_download(
     save_metadata=False,
     title="",
     use_download_archive=False,
+    referer="",
 ):
     global _active_proc, _active_id, _cancel_requested
 
@@ -473,6 +478,7 @@ def run_download(
             deno_path=deno_path,
             playlist_subdir=playlist_subdir,
             use_download_archive=use_download_archive,
+            referer=referer,
         )
         os.makedirs(expanded_dir, exist_ok=True)
     except Exception as exc:
@@ -673,6 +679,9 @@ def handle_expand_playlist(request_id, url, use_browser_cookies=False, deno_path
         cmd.extend(["--js-runtimes", f"deno:{resolved_deno}"])
     if use_browser_cookies:
         cmd.extend(["--cookies-from-browser", "firefox"])
+
+    if referer and referer.startswith(("http://", "https://")) and referer != url:
+        cmd.extend(["--referer", referer])
     cmd.append(normalize_ytdlp_url(url))
 
     try:
@@ -994,6 +1003,7 @@ def main():
                     bool(msg.get("saveMetadata", False)),
                     msg.get("title", ""),
                     bool(msg.get("useDownloadArchive", False)),
+                    msg.get("referer", ""),
                 ),
                 daemon=True,
             )

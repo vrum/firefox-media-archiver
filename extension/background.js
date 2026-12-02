@@ -1,4 +1,4 @@
-import { classifyMedia, deriveFilename, getSourceHost, isHttpUrl, isMediaSegmentUrl, sanitizeFilename } from "./shared/media-utils.js";
+import { classifyMedia, deriveFilename, getSourceHost, isHttpUrl, isMediaSegmentUrl, prefersYtDlp, sanitizeFilename } from "./shared/media-utils.js";
 import {
   DEFAULT_SETTINGS,
   clearCompletedItems,
@@ -355,6 +355,7 @@ async function processQueue() {
         type: "download",
         id: next.id,
         url: next.url,
+        referer: isHttpUrl(next.pageUrl || "") ? next.pageUrl : "",
         title: next.title || "",
         outputDir: state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
         playlistSubdir: next.playlistSubdir || "",
@@ -426,6 +427,20 @@ browser.downloads.onChanged.addListener(async (delta) => {
     if (delta.state.current === "interrupted") {
       const errCode = delta.error?.current || "INTERRUPTED";
       const isCancelled = errCode === "USER_CANCELED";
+      if (!isCancelled && (errCode === "SERVER_FORBIDDEN" || errCode === "SERVER_UNAUTHORIZED") && nativePort) {
+        // Retry CDN-protected direct downloads (e.g. Referer-gated video CDNs) via yt-dlp.
+        state.queue = updateQueueItem(state.queue, item.id, {
+          backend: "yt-dlp",
+          status: "queued",
+          progress: 0,
+          error: null,
+          browserDownloadId: null,
+        }).queue;
+        isProcessing = false;
+        await saveState();
+        processQueue();
+        return;
+      }
       if (!isCancelled) recordDownloadFailure(item.url);
       state.queue = updateQueueItem(state.queue, item.id, {
         status: isCancelled ? "cancelled" : "failed",
@@ -730,7 +745,7 @@ browser.runtime.onMessage.addListener((msg) => {
     case "enqueue": {
       const candidates = (msg.items || []).map((item) => {
         const extractMp3 = Boolean(item.extractMp3);
-        const backend = extractMp3
+        const backend = extractMp3 || prefersYtDlp(item.url)
           ? "yt-dlp"
           : item.backend || (item.isStream || item.kind === "page" ? "yt-dlp" : "direct");
         return {

@@ -68,11 +68,13 @@ class TestDlvHost(unittest.TestCase):
         self.assertTrue(pl_dir.endswith(os.path.join("out", "Cool_ Playlist")))
 
         arch_cmd, _ = dlv_host.build_ytdlp_cmd(
-            "https://example.com/v", "/tmp/out", "best", use_download_archive=True
+            "https://example.com/v", "/tmp/out", "best", use_download_archive=True, referer="https://vimeo.com/page"
         )
         self.assertIn("--download-archive", arch_cmd)
         idx = arch_cmd.index("--download-archive")
         self.assertTrue(arch_cmd[idx + 1].endswith(os.path.join("out", ".ytdlp-archive.txt")))
+        self.assertIn("--referer", arch_cmd)
+        self.assertIn("https://vimeo.com/page", arch_cmd)
 
     def test_parse_playlist_json(self):
         title, entries = dlv_host.parse_playlist_json(
