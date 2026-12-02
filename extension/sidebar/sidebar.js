@@ -1,6 +1,6 @@
 import { extractYouTubePlaylistInfo, formatBytes, isHttpUrl, isVersionOlder } from "../shared/media-utils.js";
 
-const MIN_HOST_VERSION = "1.0.9";
+const MIN_HOST_VERSION = "1.0.10";
 
 let appState = {
   queue: [],

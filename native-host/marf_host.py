@@ -39,7 +39,7 @@ import time
 import urllib.request
 import zipfile
 
-HOST_VERSION = "1.0.9"
+HOST_VERSION = "1.0.10"
 LOG_PATH = os.path.join(tempfile.gettempdir(), "marf_host.log")
 
 
