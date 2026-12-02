@@ -154,7 +154,8 @@ function renderHeader() {
     nativeStatusBtn.classList.add("status-online");
     nativeStatusBtn.classList.remove("status-offline");
     nativeStatusText.textContent = ns.ytdlpVersion ? `yt-dlp ${ns.ytdlpVersion}` : "host ready (no yt-dlp)";
-    nativeStatusBtn.title = `Connected to marf_host (deno: ${ns.deno ? "yes" : "no"}, ffmpeg: ${ns.ffmpeg ? "yes" : "no"}). Click to re-check.`;
+    const hostVer = ns.hostVersion ? ` v${ns.hostVersion}` : "";
+    nativeStatusBtn.title = `Connected to marf_host${hostVer} (deno: ${ns.deno ? "yes" : "no"}, ffmpeg: ${ns.ffmpeg ? "yes" : "no"}). Click to re-check.`;
   } else {
     nativeStatusBtn.classList.remove("status-online");
     nativeStatusBtn.classList.add("status-offline");
@@ -669,13 +670,21 @@ setupUpdateHostBtn.addEventListener("click", async () => {
   setupUpdateHostBtn.disabled = true;
   const origText = setupUpdateHostBtn.textContent;
   setupUpdateHostBtn.textContent = "Updating...";
+  setupBannerText.textContent = "Starting marf_host update...";
   try {
     const res = await browser.runtime.sendMessage({ type: "updateTool", target: "marf_host", channel: "stable" });
     if (!res.ok) {
       setupBannerText.textContent = res.output || "Update failed";
+      setupDownloadHostLink.hidden = false;
+    } else if (isVersionOlder(appState.nativeStatus?.hostVersion, MIN_HOST_VERSION)) {
+      setupBannerText.textContent =
+        "This older helper app cannot self-update. Please download and run MediaArchiver-Host-Setup.exe once:";
+      setupUpdateHostBtn.hidden = true;
+      setupDownloadHostLink.hidden = false;
     }
   } catch (err) {
     setupBannerText.textContent = err.message || "Update failed";
+    setupDownloadHostLink.hidden = false;
   } finally {
     setupUpdateHostBtn.textContent = origText;
     setupUpdateHostBtn.disabled = false;
@@ -887,8 +896,12 @@ updateFfmpegBtn.addEventListener("click", () => runToolAction("updateTool", "ffm
 browser.runtime.onMessage.addListener((msg) => {
   if (!msg) return;
   if (msg.type === "toolProgress") {
-    toolUpdateOutput.hidden = false;
-    toolUpdateOutput.textContent = msg.statusLine || "";
+    if (msg.target === "marf_host") {
+      setupBannerText.textContent = msg.statusLine || "";
+    } else {
+      toolUpdateOutput.hidden = false;
+      toolUpdateOutput.textContent = msg.statusLine || "";
+    }
     return;
   }
   if (msg.type === "stateUpdated") {
