@@ -879,8 +879,12 @@ browser.runtime.onMessage.addListener((msg) => {
           .then(() => ({ ok: true }))
           .catch(() => ({ ok: false }));
       }
-      if (target.filePath && nativePort) {
-        nativePort.postMessage({ type: "openFile", filePath: target.filePath });
+      if (nativePort) {
+        nativePort.postMessage({
+          type: "openFile",
+          filePath: target.filePath || "",
+          folderPath: target.folderPath || state.settings.ytdlpDir || DEFAULT_SETTINGS.ytdlpDir,
+        });
         return Promise.resolve({ ok: true });
       }
       return Promise.resolve({ ok: false });

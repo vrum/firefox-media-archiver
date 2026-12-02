@@ -288,8 +288,7 @@ def build_ytdlp_cmd(
     if resolved_deno:
         cmd.extend(["--js-runtimes", f"deno:{resolved_deno}"])
 
-    if extract_mp3 and fmt != "audio":
-        cmd.extend(["--no-simulate", "--print", f"after_move:{FILEPATH_MARKER}%(filepath)s"])
+    cmd.extend(["--no-simulate", "--print", f"after_move:{FILEPATH_MARKER}%(filepath)s"])
 
     if use_browser_cookies:
         cmd.extend(["--cookies-from-browser", "firefox"])
@@ -916,12 +915,12 @@ def handle_open_folder(output_dir):
         log_debug(f"open_folder failed: {exc}")
 
 
-def handle_open_file(file_path):
-    """Open a downloaded file in the OS default application."""
-    if not file_path:
-        return
-    expanded = os.path.expanduser(file_path)
-    if not os.path.exists(expanded):
+def handle_open_file(file_path, fallback_dir=""):
+    """Open a downloaded file in the OS default application (or fallback to its folder)."""
+    expanded = os.path.expanduser(file_path) if file_path else ""
+    if not expanded or not os.path.exists(expanded):
+        if fallback_dir:
+            handle_open_folder(fallback_dir)
         return
     try:
         if sys.platform == "win32":
@@ -1034,7 +1033,7 @@ def main():
         elif msg_type == "openFolder":
             handle_open_folder(msg.get("outputDir", "~/Downloads/media-archive"))
         elif msg_type == "openFile":
-            handle_open_file(msg.get("filePath", ""))
+            handle_open_file(msg.get("filePath", ""), msg.get("folderPath", ""))
         elif msg_type == "cancel":
             handle_cancel(msg.get("id"))
 

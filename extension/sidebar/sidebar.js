@@ -500,6 +500,13 @@ function renderQueueList() {
       openBtn.textContent = "Open";
       openBtn.title = "Open downloaded file";
       openBtn.addEventListener("click", () => {
+        if (item.backend === "direct" && item.browserDownloadId != null) {
+          // downloads.open() requires a direct user-input handler in the UI context.
+          browser.downloads.open(item.browserDownloadId).catch(() => {
+            browser.downloads.show(item.browserDownloadId).catch(() => {});
+          });
+          return;
+        }
         browser.runtime.sendMessage({ type: "openItemFile", id: item.id });
       });
       btns.appendChild(openBtn);
@@ -509,6 +516,10 @@ function renderQueueList() {
       folderBtn.textContent = "Folder";
       folderBtn.title = "Show in folder";
       folderBtn.addEventListener("click", () => {
+        if (item.backend === "direct" && item.browserDownloadId != null) {
+          browser.downloads.show(item.browserDownloadId).catch(() => {});
+          return;
+        }
         browser.runtime.sendMessage({ type: "openItemFolder", id: item.id });
       });
       btns.appendChild(folderBtn);
